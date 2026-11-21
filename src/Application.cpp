@@ -2,13 +2,16 @@
 
 #include <X11/X.h>
 #include <X11/Xlib.h>
+#include <functional>
 #include <stdexcept>
 
 NovaUI::Application::Application()
-    : m_display(XOpenDisplay(nullptr)), m_screen(DefaultScreen(m_display)) {
+    : m_display(XOpenDisplay(nullptr)), m_screen(0) {
   if (m_display == nullptr) {
     throw std::runtime_error("Failed to open X11 display.");
   }
+
+  m_screen = DefaultScreen(m_display);
 }
 
 void NovaUI::Application::Run() {
@@ -16,7 +19,7 @@ void NovaUI::Application::Run() {
       m_display, RootWindow(m_display, m_screen), 0, 0, 800, 600, 0,
       BlackPixel(m_display, m_screen), WhitePixel(m_display, m_screen));
 
-  XSelectInput(m_display, window, ExposureMask);
+  XSelectInput(m_display, window, ExposureMask); // Event registrasiyasi
 
   Atom wmDelete = XInternAtom(m_display, "WM_DELETE_WINDOW", False);
   XSetWMProtocols(m_display, window, &wmDelete, 1);
@@ -74,3 +77,5 @@ void NovaUI::Application::Run() {
   XDestroyWindow(m_display, window);
   XCloseDisplay(m_display);
 }
+
+void NovaUI::Application::SetRoot(std::function<NovaUI::Node()> root) {}
