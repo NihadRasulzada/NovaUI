@@ -12,6 +12,7 @@ find_package(X11 REQUIRED)
 # NovaUI Library
 add_library(NovaUI
     src/Application.cpp
+    src/Text.cpp
 )
 
 target_include_directories(NovaUI PUBLIC
