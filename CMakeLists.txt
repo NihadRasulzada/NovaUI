@@ -13,6 +13,8 @@ find_package(X11 REQUIRED)
 add_library(NovaUI
     src/Application.cpp
     src/Text.cpp
+    src/Column.cpp 
+    src/Row.cpp
 )
 
 target_include_directories(NovaUI PUBLIC

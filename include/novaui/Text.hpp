@@ -13,6 +13,8 @@ public:
 
   void Render(Display *display, Window window, GC gc) override;
 
+  Rect Layout(Display *display, GC gc) override;
+
 private:
   std::string m_text;
 };

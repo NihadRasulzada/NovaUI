@@ -92,6 +92,7 @@ void NovaUI::Application::Run() {
 
       XSetForeground(m_display, m_gc, BlackPixel(m_display, m_screen));
 
+      m_root->Layout(m_display, m_gc);
       m_root->Render(m_display, m_window, m_gc);
 
       XFlush(m_display);
