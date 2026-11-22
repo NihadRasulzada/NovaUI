@@ -5,6 +5,7 @@
 #include <X11/Xlib.h>
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace NovaUI {
 class Application {
@@ -17,6 +18,7 @@ public:
 
   void Run();
   void SetRoot(std::function<std::shared_ptr<Node>()> root);
+  void SetTitle(std::string title);
 
 private:
   Display *m_display{};
@@ -24,6 +26,8 @@ private:
 
   Window m_window{};
   GC m_gc{};
+
+  std::string m_title;
 
   std::shared_ptr<Node> m_root;
   std::function<std::shared_ptr<Node>()> m_rootFactory;

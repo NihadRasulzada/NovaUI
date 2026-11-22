@@ -5,6 +5,7 @@
 #include <functional>
 #include <memory>
 #include <stdexcept>
+#include <string>
 
 namespace NovaUI {
 
@@ -36,7 +37,17 @@ void Application::SetRoot(std::function<std::shared_ptr<Node>()> root) {
   m_rootFactory = std::move(root);
 }
 
+void Application::SetTitle(std::string title) {
+  if (title.empty())
+    throw std::invalid_argument("Title can not be empty.");
+
+  m_title = title;
+}
+
 void NovaUI::Application::Run() {
+  if (m_title.empty())
+    throw std::logic_error("Title has not been set.");
+
   if (!m_rootFactory)
     throw std::logic_error("Root component has not been set.");
 
@@ -52,7 +63,7 @@ void NovaUI::Application::Run() {
       m_display, RootWindow(m_display, m_screen), 0, 0, 800, 600, 0,
       BlackPixel(m_display, m_screen), WhitePixel(m_display, m_screen));
 
-  XStoreName(m_display, m_window, "NovaUI");
+  XStoreName(m_display, m_window, m_title.c_str());
 
   XSelectInput(m_display, m_window, ExposureMask); // Event registrasiyasi
 

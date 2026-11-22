@@ -1,0 +1,78 @@
+#include "novaui/Text.hpp"
+
+#include <X11/X.h>
+#include <X11/Xlib.h>
+#include <stdexcept>
+#include <string>
+
+NovaUI::TextNode::TextNode(std::string text) : m_text(text) {}
+
+void NovaUI::TextNode::Render(Display *display, Window window, GC gc) {
+  const int scale = 2;
+
+  XFontStruct *font = XLoadQueryFont(display, "fixed");
+
+  if (!font)
+    throw std::runtime_error("Failed to load font.");
+
+  XSetFont(display, gc, font->fid);
+
+  int textWidth =
+      XTextWidth(font, m_text.c_str(), static_cast<int>(m_text.size()));
+
+  int textHeight = font->ascent + font->descent;
+
+  Pixmap pixmap = XCreatePixmap(
+      display, window, textWidth, textHeight,
+      DefaultDepth(display, DefaultScreen(display)));
+
+  GC tempGC = XCreateGC(display, pixmap, 0, nullptr);
+
+  XSetForeground(display, tempGC, WhitePixel(display, DefaultScreen(display)));
+  XFillRectangle(display, pixmap, tempGC, 0, 0, textWidth, textHeight);
+
+  XSetForeground(display, tempGC, BlackPixel(display, DefaultScreen(display)));
+  XSetFont(display, tempGC, font->fid);
+
+  XDrawString(display, pixmap, tempGC, 0, font->ascent,
+              m_text.c_str(), static_cast<int>(m_text.size()));
+
+  XImage *source = XGetImage(
+      display, pixmap, 0, 0, textWidth, textHeight,
+      AllPlanes, ZPixmap);
+
+  XImage *destination = XCreateImage(
+      display,
+      DefaultVisual(display, DefaultScreen(display)),
+      DefaultDepth(display, DefaultScreen(display)),
+      ZPixmap,
+      0,
+      nullptr,
+      textWidth * scale,
+      textHeight * scale,
+      32,
+      0);
+
+  destination->data = static_cast<char *>(
+      calloc(destination->bytes_per_line, destination->height));
+
+  for (int y = 0; y < destination->height; y++) {
+    for (int x = 0; x < destination->width; x++) {
+      XPutPixel(
+          destination, x, y,
+          XGetPixel(source, x / scale, y / scale));
+    }
+  }
+
+  XPutImage(
+      display, window, gc, destination,
+      0, 0, 0, 0,
+      destination->width, destination->height);
+
+  XDestroyImage(source);
+  XDestroyImage(destination);
+
+  XFreeGC(display, tempGC);
+  XFreePixmap(display, pixmap);
+  XFreeFont(display, font);
+}
