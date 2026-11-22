@@ -21,6 +21,12 @@ public:
   void SetTitle(std::string title);
 
 private:
+  void InitializeWindow();
+  void RunEventLoop();
+  void HandleEvent(const XEvent &event, bool &running, Atom wmDelete);
+  void Render();
+
+private:
   Display *m_display{};
   int m_screen{};
 

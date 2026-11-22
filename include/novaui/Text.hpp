@@ -10,9 +10,7 @@ namespace NovaUI {
 class TextNode final : public Node {
 public:
   explicit TextNode(std::string text);
-
   void Render(Display *display, Window window, GC gc) override;
-
   Rect Layout(Display *display, GC gc) override;
 
 private:

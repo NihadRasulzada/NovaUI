@@ -1,35 +1,52 @@
 #include "novaui/Column.hpp"
 #include <X11/X.h>
 #include <X11/Xlib.h>
+#include <algorithm>
+#include <cstddef>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace NovaUI {
-ColumnNode::ColumnNode(std::vector<std::shared_ptr<Node>> children)
-    : m_children(children) {}
-
-void ColumnNode::Render(Display *display, Window window, GC gc) {
-  for (auto child : m_children) {
-    child->Render(display, window, gc);
+ColumnNode::ColumnNode(std::vector<std::shared_ptr<Node>> children) {
+  for (auto &child : children) {
+    m_children.push_back(std::make_pair(std::move(child), Rect{}));
   }
 }
 
-// helelik bo formada qalmaginin terefdariyam, her bir childin oz width ve
-// height i olsun, column qeder olmasin.
+void ColumnNode::Render(Display *display, Window window, GC gc) {
+  for (const auto child : m_children) {
+    child.first->Render(display, window, gc);
+  }
+}
+
 Rect ColumnNode::Layout(Display *display, GC gc) {
-  int x = 0;
   int width = 0;
-  int height = 0;
+  int ascent = 0;
+  int descent = 0;
+
+  Rect bound;
 
   for (auto &child : m_children) {
-    Rect bound = child->Layout(display, gc);
-    child->m_x = x;
-    child->m_y = bound.ascent + height;
-    if (bound.width > width)
-      width = bound.width;
-    height += bound.ascent + bound.descent;
+    bound = child.first->Layout(display, gc);
+    child.second = bound;
+    width = std::max(width, bound.width);
+    ascent += bound.ascent + bound.descent;
+    descent = bound.descent;
   }
 
-  return Rect{width};
+  ascent -= bound.descent;
+
+  return Rect{width, ascent, descent};
+}
+
+void ColumnNode::Arrange(int x, int baseLineY) {
+  int baseLine = 0;
+
+  for (auto &child : m_children) {
+    baseLine += child.second.ascent;
+    child.first->Arrange(x, baseLine);
+    baseLine += child.second.descent;
+  }
 }
 } // namespace NovaUI

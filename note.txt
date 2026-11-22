@@ -1,5 +1,7 @@
 Helelik FreeType istifade olunacag font ucun. Fontu duzeltmek hoqqa isdir. amma mutleq onnanda azad olunacag. 
 
+Application ucun SetWindowSize kimi birsey elave olunacag. basladilan window un olcusunu teyin elemek ucun.
+
 ## **1. Application & Window Management**
 
 - Application

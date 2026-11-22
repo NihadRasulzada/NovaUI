@@ -7,6 +7,7 @@
 using namespace NovaUI;
 
 inline std::shared_ptr<NovaUI::Node> HomePage() {
-  return Row({Text("Salam"), Text("Sagolll"), Text("Necesen")});
-  // return Text("Sagoll");
+  return Row(
+      {Column({Text("1-1"), Text("1-2")}), Column({Text("2-1"), Text("2-2")})});
+  // return Row({Text("Salam"), Text("Sagol")});
 }
