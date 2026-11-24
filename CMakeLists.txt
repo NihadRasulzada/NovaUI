@@ -8,6 +8,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # X11
 find_package(X11 REQUIRED)
+find_package(Freetype REQUIRED)
 
 # NovaUI Library
 add_library(NovaUI
@@ -23,6 +24,7 @@ target_include_directories(NovaUI PUBLIC
 
 target_link_libraries(NovaUI PUBLIC
     X11::X11
+    Freetype::Freetype
 )
 
 # Example Application

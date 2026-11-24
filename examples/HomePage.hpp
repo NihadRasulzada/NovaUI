@@ -6,8 +6,6 @@
 
 using namespace NovaUI;
 
-inline std::shared_ptr<NovaUI::Node> HomePage() {
-  return Row(
-      {Column({Text("1-1"), Text("1-2")}), Column({Text("2-1"), Text("2-2")})});
-  // return Row({Text("Salam"), Text("Sagol")});
+inline std::shared_ptr<Node> HomePage() {
+  return Text("Hello World", {.font_family = "Arial", .font_size = 24});
 }
