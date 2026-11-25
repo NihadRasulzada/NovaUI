@@ -7,5 +7,5 @@
 using namespace NovaUI;
 
 inline std::shared_ptr<Node> HomePage() {
-  return Text("Hello World", {.font_family = "Arial", .font_size = 24});
+  return Text("Ə", {.font_family = "Arial", .font_size = 24});
 }

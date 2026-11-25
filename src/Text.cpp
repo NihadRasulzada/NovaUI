@@ -7,6 +7,7 @@
 #include <ft2build.h>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 #include FT_FREETYPE_H
 #include FT_SYNTHESIS_H
@@ -59,9 +60,79 @@ void TextNode::Render(Display *display, Window window, GC gc) {
     uint32_t minimum = 0;
     size_t length = 0;
 
-    std::cout << 0x7F << std::endl;
-    std::cout << c << std::endl << m_text[i] << std::endl;
-    i++;
+    if (c <= 0x7F) {
+      codepoint = c;
+      length = 1;
+    } else if ((c & 0xE0) == 0xC0) {
+      codepoint = c & 0x1F;
+      minimum = 0x80;
+      length = 2;
+    } else if ((c & 0xF0) == 0xE0) {
+      codepoint = c & 0x0F;
+      minimum = 0x800;
+      length = 3;
+    } else if ((c & 0xF8) == 0xF0) {
+      codepoint = c & 0x07;
+      minimum = 0x10000;
+      length = 4;
+    } else {
+      result.push_back(0xFFFD);
+      ++i;
+      continue;
+    }
+
+    bool valid = i + length <= m_text.size();
+
+    if (valid) {
+      for (size_t j = 1; j < length; ++j) {
+        uint8_t next = static_cast<uint8_t>(m_text[i + j]);
+
+        if ((next & 0xC0) != 0x80) {
+          valid = false;
+          break;
+        }
+        codepoint = (codepoint << 6) | (next & 0x3F);
+      }
+    }
+
+    if (!valid || codepoint < minimum || codepoint > 0x10FFFF ||
+        (codepoint >= 0xD800 && codepoint <= 0xDFFF)) {
+
+      result.push_back(0xFFFD);
+      ++i;
+      continue;
+    }
+
+    result.push_back(codepoint);
+    i += length;
+  }
+
+  std::vector<uint32_t> codepoints = std::move(result);
+
+  // Convert UTF-8 text into Unicode codepoints.
+  struct GlyphBitmap {
+    int x = 0;
+    int y = 0;
+
+    unsigned int width = 0;
+    unsigned int height = 0;
+
+    std::vector<uint8_t> pixels;
+  };
+
+  std::vector<GlyphBitmap> glyphs;
+
+  FT_Pos penX = 0;
+
+  FT_UInt previousGlyph = 0;
+
+  int line = 0;
+
+  // --------------------------------------------------
+  // Glyph loading and layout
+  // --------------------------------------------------
+
+  for (uint32_t codepoint : codepoints) {
   }
 
   // Destructor
