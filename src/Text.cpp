@@ -133,6 +133,45 @@ void TextNode::Render(Display *display, Window window, GC gc) {
   // --------------------------------------------------
 
   for (uint32_t codepoint : codepoints) {
+    if (codepoint == '\n') {
+      ++line;
+      penX = 0;
+      previousGlyph = 0;
+      continue;
+    }
+
+    if (codepoint == '\r') {
+      continue;
+    }
+
+    FT_UInt glyphIndex = FT_Get_Char_Index(face, codepoint);
+
+    FT_Vector kerning{};
+
+    if (previousGlyph != 0 && glyphIndex != 0 && FT_HAS_KERNING(face))
+      FT_Get_Kerning(face, previousGlyph, glyphIndex, FT_KERNING_DEFAULT,
+                     &kerning);
+
+    error =
+        FT_Load_Glyph(face, glyphIndex, FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP);
+
+    if (error)
+      continue;
+
+    FT_GlyphSlot slot = face->glyph;
+
+    // if (options.bold) {
+    //   FT_GlyphSlot_Embolden(slot);
+    // }
+    //
+    // if (options.italic) {
+    //   FT_GlyphSlot_Oblique(slot);
+    // }
+
+    error = FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL);
+
+    if (error)
+      continue;
   }
 
   // Destructor
