@@ -6,4 +6,4 @@
 
 using namespace NovaUI;
 
-inline std::shared_ptr<Node> HomePage() { return Text("Ə"); }
+inline std::shared_ptr<Node> HomePage() { return Text("Salam Dünya!"); }

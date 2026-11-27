@@ -1,13 +1,13 @@
 #include "novaui/Text.hpp"
 #include <X11/X.h>
 #include <X11/Xlib.h>
+#include <X11/Xutil.h>
 #include <cstddef>
 #include <cstdint>
 #include <freetype/ftimage.h>
 #include <freetype/fttypes.h>
 #include <ft2build.h>
 #include <string>
-#include <utility>
 #include <vector>
 #include FT_FREETYPE_H
 #include FT_SYNTHESIS_H
@@ -16,23 +16,9 @@ namespace NovaUI {
 
 TextNode::TextNode(std::string text) : m_text(text) {}
 
-void TextNode::Render(Display *display, Window window, GC gc) {
-  TextOptions options;
-
-  // --------------------------------------------------
-  // Font initialization
-  // --------------------------------------------------
-
+void FT_Init(FT_Library &library, FT_Face &face) {
   // Font faylının diskdə yerləşdiyi yolu müəyyən edirik.
   const std::string font_path = "assets/fonts/Roboto-Regular.ttf";
-
-  // FreeType kitabxanasının əsas obyektidir.
-  // Font fayllarını oxumaq və glyph-lərlə işləmək üçün istifadə olunur.
-  FT_Library library = nullptr;
-
-  // Yüklənmiş font faylını təmsil edir.
-  // Font haqqında məlumatlar və glyph-lər bu obyekt vasitəsilə əldə edilir.
-  FT_Face face = nullptr;
 
   // FreeType kitabxanasını initialize edirik.
   // Bu əməliyyat uğursuz olarsa, font əməliyyatlarına davam edə bilmərik.
@@ -48,52 +34,18 @@ void TextNode::Render(Display *display, Window window, GC gc) {
 
     throw std::runtime_error("Failed to load font: " + font_path);
   }
+}
 
-  // --------------------------------------------------
-  // sizing and metrics
-  // --------------------------------------------------
-
-  // Fontun ölçüsünü piksel əsasında müəyyən edirik.
-  // 0 — üfüqi ölçünü ayrıca təyin etməmək deməkdir.
-  // m_font_size — fontun istədiyimiz şaquli piksel ölçüsüdür.
-  FT_Error error =
-      FT_Set_Pixel_Sizes(face, options.pixelWidth, options.pixelHeight);
-
-  if (error)
-    throw std::runtime_error("Failed to set font size");
-
-  // Seçilmiş font ölçüsünə uyğun ümumi font metriklərini əldə edirik.
-  // Bu məlumatlar ayrı-ayrı glyph-lərə deyil, fontun sətir quruluşuna aiddir.
-  const FT_Size_Metrics &metrics = face->size->metrics;
-
-  // Ascender baseline-dan yuxarıya doğru olan məsafəni bildirir.
-  // FreeType bu dəyəri 26.6 fixed-point formatında saxlayır.
-  // 64-ə bölməklə piksel vahidinə çeviririk.
-  const int ascender = (metrics.ascender + 63) / 64;
-
-  // Fontun tövsiyə olunan sətir hündürlüyünü əldə edirik.
-  // Buraya ascender və descender ilə sətirlərarası əlavə məsafə daxildir.
-  int lineHeight = (metrics.height + 63) / 64;
-
-  // Bəzi fontlarda height dəyəri etibarlı olmaya bilər.
-  // Belə halda font ölçüsünü alternativ sətir hündürlüyü kimi istifadə edirik.
-  if (lineHeight <= 0) {
-    lineHeight = options.pixelHeight;
-  }
-
-  // --------------------------------------------------
-  // UTF-8 decoding
-  // --------------------------------------------------
-
+std::vector<uint32_t> Utf8Decoder(std::string &text) {
   // UTF-8 mətnindəki baytları Unicode codepoint-lərə çevirəcəyik.
   // UTF-8-də bir Unicode simvolu 1, 2, 3 və ya 4 bayt ola bilər.
   std::vector<uint32_t> result;
 
-  for (size_t i = 0; i < m_text.size();) {
+  for (size_t i = 0; i < text.size();) {
     // Cari UTF-8 baytını unsigned 8-bit integer kimi oxuyuruq.
     // uint8_t istifadə etməyimizin səbəbi baytın bit əməliyyatlarını
     // mənfi qiymətlər olmadan həyata keçirməkdir.
-    uint8_t c = static_cast<uint8_t>(m_text[i]);
+    uint8_t c = static_cast<uint8_t>(text[i]);
 
     // Hazırda oxuduğumuz UTF-8 ardıcıllığından Unicode codepoint yaradacağıq.
     uint32_t codepoint = 0;
@@ -140,13 +92,13 @@ void TextNode::Render(Display *display, Window window, GC gc) {
 
     // Cari baytdan başlayaraq simvolun bütün baytlarının
     // m_text daxilində mövcud olub-olmadığını yoxlayırıq.
-    bool valid = i + length <= m_text.size();
+    bool valid = i + length <= text.size();
 
     if (valid) {
       // Birinci baytdan sonrakı baytları oxuyuruq.
       // UTF-8-də continuation byte həmişə 10xxxxxx formasında olur.
       for (size_t j = 1; j < length; ++j) {
-        uint8_t next = static_cast<uint8_t>(m_text[i + j]);
+        uint8_t next = static_cast<uint8_t>(text[i + j]);
 
         // Oxunan bayt continuation byte deyilsə,
         // UTF-8 ardıcıllığı düzgün formalaşmayıb.
@@ -185,118 +137,285 @@ void TextNode::Render(Display *display, Window window, GC gc) {
     i += length;
   }
 
-  // Decode edilmiş Unicode codepoint-ləri əsas codepoints vector-una köçürürük.
-  std::vector<uint32_t> codepoints = std::move(result);
+  return result;
+}
 
-  // Mətn daxilindəki bütün glyph bitmap-lərini saxlayacaq container.
+void FT_Destruct(FT_Library &library, FT_Face &face) {
+  if (face)
+    FT_Done_Face(face);
+
+  if (library)
+    FT_Done_FreeType(library);
+}
+
+int ToPixels(FT_Pos value) { return static_cast<int>(value / 64); }
+
+uint8_t GetBitmapPixel(const FT_Bitmap &bitmap, unsigned int x,
+                       unsigned int y) {
+
+  const unsigned char *row;
+
+  if (bitmap.pitch >= 0) {
+    row = bitmap.buffer + y * bitmap.pitch;
+  } else {
+    row = bitmap.buffer + (bitmap.rows - 1 - y) * (-bitmap.pitch);
+  }
+
+  if (bitmap.pixel_mode == FT_PIXEL_MODE_GRAY) {
+
+    unsigned int maxGray = bitmap.num_grays > 1 ? bitmap.num_grays - 1 : 1;
+
+    unsigned int value = row[x] * 255 / maxGray;
+
+    return static_cast<uint8_t>(std::min(value, 255u));
+  }
+
+  if (bitmap.pixel_mode == FT_PIXEL_MODE_MONO) {
+
+    return (row[x >> 3] & (0x80 >> (x & 7))) ? 255 : 0;
+  }
+
+  return 0;
+}
+
+uint8_t Blend(uint8_t background, uint8_t foreground, uint8_t alpha) {
+
+  return static_cast<uint8_t>(
+      (foreground * alpha + background * (255 - alpha) + 127) / 255);
+}
+
+unsigned long PackChannel(uint8_t value, unsigned long mask) {
+
+  if (mask == 0) {
+    return 0;
+  }
+
+  unsigned int shift = std::countr_zero(mask);
+
+  unsigned long maxValue = mask >> shift;
+
+  return (((static_cast<unsigned long>(value) * maxValue + 127) / 255)
+          << shift) &
+         mask;
+}
+
+unsigned long ToX11Pixel(Visual *visual, const Color &color) {
+
+  return PackChannel(color.r, visual->red_mask) |
+         PackChannel(color.g, visual->green_mask) |
+         PackChannel(color.b, visual->blue_mask);
+}
+
+void TextNode::Render(Display *display, Window window, GC gc) {
+  TextOptions options;
+  FT_Library library = nullptr;
+
+  FT_Face face = nullptr;
+
+  FT_Init(library, face);
+
+  FT_Error error =
+      FT_Set_Pixel_Sizes(face, options.pixelWidth, options.pixelHeight);
+
+  if (error)
+    throw std::runtime_error("Failed to set font size");
+
+  const FT_Size_Metrics &metrics = face->size->metrics;
+
+  const int ascender = (metrics.ascender + 63) / 64;
+
+  int lineHeight = (metrics.height + 63) / 64;
+
+  if (lineHeight <= 0) {
+    lineHeight = options.pixelHeight;
+  }
+
+  std::vector<uint32_t> codepoints = Utf8Decoder(m_text);
+
   std::vector<GlyphBitmap> glyphs;
 
-  // Mətnin cari üfüqi yazılma mövqeyini (pen position) saxlayır.
-  // FreeType koordinat formatından istifadə edir.
+  // Qelemin yeri.
   FT_Pos penX = 0;
 
-  // Əvvəlki glyph-in font daxilindəki ID-sini saxlayır.
-  // Növbəti glyph ilə kerning hesablanarkən istifadə ediləcək.
+  // Evvelki GlyphId
   FT_UInt previousGlyph = 0;
 
-  // Mətnin hazırda hansı sətrində olduğumuzu saxlayır.
-  // İlk sətir 0-dan başlayır.
+  // Setir
   int line = 0;
 
-  // --------------------------------------------------
-  // Glyph loading and layout
-  // --------------------------------------------------
-
-  // UTF-8-dən əldə etdiyimiz Unicode codepoint-ləri
-  // bir-bir font daxilindəki glyph-lərə çevirəcəyik.
   for (uint32_t codepoint : codepoints) {
 
-    // Newline ilə qarşılaşdıqda növbəti sətrə keçirik.
     if (codepoint == '\n') {
       ++line;
 
-      // Yeni sətir başladığı üçün üfüqi yazılma mövqeyini sıfırlayırıq.
       penX = 0;
 
-      // Yeni sətirdə əvvəlki sətrin sonuncu glyph-i ilə
-      // kerning hesablanmamalıdır.
       previousGlyph = 0;
 
-      // Newline simvolunun özü render edilmədiyi üçün
-      // cari iterasiyanın qalan hissəsini ötürürük.
       continue;
     }
 
-    // Carriage Return simvolunu render etmirik.
-    // Windows CRLF sətir sonlarında yeni sətrə keçidi '\n' həyata keçirir.
     if (codepoint == '\r') {
       continue;
     }
 
-    // Unicode codepoint əsasında cari font daxilində uyğun Glyph ID-ni tapırıq.
-    // Unicode codepoint və Glyph ID fərqli anlayışlardır.
     FT_UInt glyphIndex = FT_Get_Char_Index(face, codepoint);
 
-    // Əvvəlki və cari glyph arasındakı məsafə düzəlişini saxlayacaq vektor.
-    // x üfüqi, y isə şaquli kerning düzəlişidir.
+    // Iki hemrif arasindaki mesafe.
     FT_Vector kerning{};
 
-    // Əvvəlki və cari glyph mövcuddursa və font kerning dəstəkləyirsə,
-    // onların arasındakı məsafə düzəlişini hesablayırıq.
     if (previousGlyph != 0 && glyphIndex != 0 && FT_HAS_KERNING(face))
       FT_Get_Kerning(face, previousGlyph, glyphIndex, FT_KERNING_DEFAULT,
                      &kerning);
 
-    // Cari Glyph ID-yə uyğun glyph məlumatlarını FreeType vasitəsilə
-    // yükləyirik. FT_LOAD_DEFAULT standart loading parametrlərini tətbiq edir.
-    // FT_LOAD_NO_BITMAP hazır bitmap əvəzinə outline məlumatlarının
-    // yüklənməsini tələb edir.
     error =
         FT_Load_Glyph(face, glyphIndex, FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP);
 
-    // Glyph yüklənməsi uğursuz olarsa, cari simvolu ötürürük.
     if (error)
       continue;
 
-    // FreeType-in yüklədiyi glyph məlumatlarını saxlayan GlyphSlot-a
-    // giriş əldə edirik.
-    // Bu slot bitmap, metrics, advance və bearing kimi məlumatları saxlayır.
     FT_GlyphSlot slot = face->glyph;
 
-    // İstəyə bağlı olaraq glyph-in görünüşünü qalınlaşdırmaq olar.
-    // FT_GlyphSlot_Embolden outline məlumatını dəyişdirir.
-    //
     if (options.bold) {
       FT_GlyphSlot_Embolden(slot);
     }
-    //
-    // İstəyə bağlı olaraq glyph-ə italic görünüş vermək olar.
-    // FT_GlyphSlot_Oblique outline məlumatını maililəşdirir.
-    //
     if (options.italic) {
       FT_GlyphSlot_Oblique(slot);
     }
 
-    // Yüklənmiş glyph-in outline məlumatlarını bitmap-ə çeviririk.
-    // FT_RENDER_MODE_NORMAL grayscale antialiasing tətbiq edir.
-    // Nəticədə slot->bitmap daxilində piksel məlumatları yaranır.
     error = FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL);
 
-    // Rasterization uğursuz olarsa, cari glyph-i ötürürük.
     if (error)
       continue;
+
+    FT_Pos candidatePen = penX + kerning.x;
+    FT_Pos maxWidth26 = static_cast<FT_Pos>(options.maxWidth) * 64;
+
+    if (penX > 0 && candidatePen + slot->advance.x > maxWidth26) {
+      ++line;
+      penX = 0;
+      previousGlyph = 0;
+      kerning.x = 0;
+      candidatePen = 0;
+    }
+
+    const FT_Bitmap &bitmap = slot->bitmap;
+
+    int baseline = ascender + (line * lineHeight);
+
+    int glyphX = ToPixels(candidatePen) + slot->bitmap_left;
+
+    int glyphY = baseline - slot->bitmap_top;
+
+    // Copy glyph bitmap.
+    // FT_GlyphSlot will be overwritten by the next glyph.
+
+    if (bitmap.buffer && bitmap.width > 0 && bitmap.rows > 0) {
+
+      GlyphBitmap result;
+
+      result.x = glyphX;
+      result.y = glyphY;
+
+      result.width = bitmap.width;
+      result.height = bitmap.rows;
+
+      result.pixels.resize(static_cast<size_t>(bitmap.width) * bitmap.rows);
+
+      for (unsigned int row = 0; row < bitmap.rows; ++row) {
+
+        for (unsigned int col = 0; col < bitmap.width; ++col) {
+
+          result.pixels[row * bitmap.width + col] =
+              GetBitmapPixel(bitmap, col, row);
+        }
+      }
+
+      glyphs.push_back(std::move(result));
+    }
+
+    penX = candidatePen + slot->advance.x;
+
+    previousGlyph = glyphIndex;
   }
-  // --------------------------------------------------
-  // Resource cleanup
-  // --------------------------------------------------
 
-  // Yüklənmiş font face resursunu azad edirik.
-  if (face)
-    FT_Done_Face(face);
+  int canvasWidth = options.maxWidth;
 
-  // FreeType kitabxanasının resurslarını azad edirik.
-  if (library)
-    FT_Done_FreeType(library);
+  int canvasHeight = (line + 1) * lineHeight;
+
+  std::vector<Color> canvas(static_cast<size_t>(canvasWidth) * canvasHeight,
+                            options.background);
+
+  for (const auto &glyph : glyphs) {
+
+    for (unsigned int gy = 0; gy < glyph.height; ++gy) {
+
+      for (unsigned int gx = 0; gx < glyph.width; ++gx) {
+
+        int dx = glyph.x + gx;
+        int dy = glyph.y + gy;
+
+        if (dx < 0 || dy < 0 || dx >= canvasWidth || dy >= canvasHeight) {
+          continue;
+        }
+
+        uint8_t alpha = glyph.pixels[gy * glyph.width + gx];
+
+        if (alpha == 0) {
+          continue;
+        }
+
+        Color &destination = canvas[static_cast<size_t>(dy) * canvasWidth + dx];
+
+        destination.r = Blend(destination.r, options.foreground.r, alpha);
+
+        destination.g = Blend(destination.g, options.foreground.g, alpha);
+
+        destination.b = Blend(destination.b, options.foreground.b, alpha);
+      }
+    }
+  }
+  Visual *visual = DefaultVisual(display, DefaultScreen(display));
+
+  if (visual->c_class != TrueColor) {
+    throw std::runtime_error("This demo requires an X11 TrueColor visual");
+  }
+
+  int depth = DefaultDepth(display, DefaultScreen(display));
+
+  XImage *image = XCreateImage(display, visual, depth, ZPixmap, 0, nullptr,
+                               canvasWidth, canvasHeight, 32, 0);
+
+  if (!image) {
+    throw std::runtime_error("Failed to create XImage");
+  }
+
+  image->data = static_cast<char *>(
+      std::calloc(static_cast<size_t>(image->bytes_per_line), image->height));
+
+  if (!image->data) {
+    XDestroyImage(image);
+
+    throw std::runtime_error("Failed to allocate XImage memory");
+  }
+
+  for (int py = 0; py < canvasHeight; ++py) {
+
+    for (int px = 0; px < canvasWidth; ++px) {
+
+      unsigned long pixel = ToX11Pixel(
+          visual, canvas[static_cast<size_t>(py) * canvasWidth + px]);
+
+      XPutPixel(image, px, py, pixel);
+    }
+  }
+
+  XPutImage(display, window, gc, image, 0, 0, m_x, m_y, canvasWidth,
+            canvasHeight);
+
+  XDestroyImage(image);
+
+  XFlush(display);
 }
 
 Rect TextNode::Layout(Display *display, GC gc) {

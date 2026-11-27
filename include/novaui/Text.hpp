@@ -22,7 +22,7 @@ struct Color {
 
 struct TextOptions {
   unsigned int pixelWidth = 0;
-  unsigned int pixelHeight = 32;
+  unsigned int pixelHeight = 12;
 
   int maxWidth = 800;
 
