@@ -12,7 +12,7 @@ RowNode::RowNode(std::vector<std::shared_ptr<Node>> children) {
   }
 }
 void RowNode::Render(Display *display, Window window, GC gc) {
-  for (const auto child : m_children) {
+  for (const auto &child : m_children) {
     child.first->Render(display, window, gc);
   }
 }

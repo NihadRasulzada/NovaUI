@@ -2,7 +2,6 @@
 #include <X11/X.h>
 #include <X11/Xlib.h>
 #include <algorithm>
-#include <cstddef>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -15,7 +14,7 @@ ColumnNode::ColumnNode(std::vector<std::shared_ptr<Node>> children) {
 }
 
 void ColumnNode::Render(Display *display, Window window, GC gc) {
-  for (const auto child : m_children) {
+  for (const auto &child : m_children) {
     child.first->Render(display, window, gc);
   }
 }
