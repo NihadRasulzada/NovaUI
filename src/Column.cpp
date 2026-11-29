@@ -1,15 +1,20 @@
 #include "novaui/Column.hpp"
-#include <X11/X.h>
-#include <X11/Xlib.h>
+
 #include <algorithm>
-#include <memory>
+#include <stdexcept>
 #include <utility>
-#include <vector>
 
 namespace NovaUI {
+
 ColumnNode::ColumnNode(std::vector<std::shared_ptr<Node>> children) {
+  m_children.reserve(children.size());
+
   for (auto &child : children) {
-    m_children.push_back(std::make_pair(std::move(child), Rect{}));
+    if (!child) {
+      throw std::invalid_argument("ColumnNode cannot contain a null child.");
+    }
+
+    m_children.emplace_back(std::move(child), LayoutMetrics{});
   }
 }
 
@@ -19,44 +24,44 @@ void ColumnNode::Render(INodeRenderPort &renderer) {
   }
 }
 
-Rect ColumnNode::Layout() {
-  if (m_children.empty())
-    return Rect{0, 0, 0};
-  int width = 0;
-  int ascent = 0;
-  int descent = 0;
+LayoutMetrics ColumnNode::Layout() {
+  LayoutMetrics result{};
 
-  Rect bound;
-
-  for (auto &child : m_children) {
-    bound = child.first->Layout();
-    child.second = bound;
-    width = std::max(width, bound.width);
-    ascent += bound.ascent + bound.descent;
-    descent = bound.descent;
+  if (m_children.empty()) {
+    return result;
   }
 
-  ascent -= bound.descent;
+  for (auto &child : m_children) {
+    child.second = child.first->Layout();
 
-  return Rect{width, ascent, descent};
+    result.width = std::max(result.width, child.second.width);
+    result.height += child.second.height;
+  }
+
+  // Column-un baseline-ı ilk uşağın baseline-ıdır.
+  result.ascent = m_children.front().second.ascent;
+  result.descent = result.height - result.ascent;
+
+  return result;
 }
 
-void ColumnNode::Arrange(int x, int baseLineY) {
-  if (m_children.empty())
+void ColumnNode::Arrange(int x, int baselineY) {
+  Node::Arrange(x, baselineY);
+
+  if (m_children.empty()) {
     return;
-
-  int totalHeight = 0;
-
-  for (const auto &child : m_children) {
-    totalHeight += child.second.ascent + child.second.descent;
   }
 
-  int baseLine = baseLineY - totalHeight + m_children.back().second.descent;
+  // İlk uşağın yuxarı sərhədi: baseline - ascent.
+  int childTop = baselineY - m_children.front().second.ascent;
 
   for (auto &child : m_children) {
-    baseLine += child.second.ascent;
-    child.first->Arrange(x, baseLine);
-    baseLine += child.second.descent;
+    const LayoutMetrics &metrics = child.second;
+    const int childBaselineY = childTop + metrics.ascent;
+
+    child.first->Arrange(x, childBaselineY);
+    childTop += metrics.height;
   }
 }
+
 } // namespace NovaUI

@@ -31,6 +31,7 @@ struct TextOptions {
 };
 
 struct RasterizedCanvas {
+  int ascent;
   int width;
   int height;
   std::vector<Color> pixels;

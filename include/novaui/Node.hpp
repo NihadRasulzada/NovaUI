@@ -2,22 +2,25 @@
 
 #include "INodeRenderPort.hpp"
 #include "novaui/NodeData.hpp"
-#include <X11/Xlib.h>
 
 namespace NovaUI {
 
 class Node {
 public:
   virtual ~Node() = default;
+
   virtual void Render(INodeRenderPort &renderer) = 0;
-  virtual Rect Layout() = 0;
-  virtual void Arrange(int x, int baseLineY) {
+  virtual LayoutMetrics Layout() = 0;
+
+  // baselineY node-un ilk baseline koordinatıdır, top koordinatı deyil.
+  virtual void Arrange(int x, int baselineY) {
     m_x = x;
-    m_y = baseLineY;
-  };
+    m_y = baselineY;
+  }
 
 public:
-  int m_x;
-  int m_y;
+  int m_x = 0;
+  int m_y = 0;
 };
+
 } // namespace NovaUI

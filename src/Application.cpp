@@ -135,8 +135,11 @@ void Application::HandleEvent(const XEvent &event, bool &running,
 void Application::Render() {
   XSetForeground(m_display, m_gc, BlackPixel(m_display, m_screen));
 
-  Rect bound = m_root->Layout();
-  m_root->Arrange(0, bound.ascent);
+  const LayoutMetrics rootMetrics = m_root->Layout();
+
+  // Root-un yuxarı sərhədi y = 0 olsun deyə baseline ascent qədər aşağıdır.
+  m_root->Arrange(0, rootMetrics.ascent);
+
   X11NodeRenderAdapter renderer(m_display, m_window, m_gc);
   m_root->Render(renderer);
 

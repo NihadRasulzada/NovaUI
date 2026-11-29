@@ -2,9 +2,6 @@
 
 #include "novaui/FontManagerData.hpp"
 #include "novaui/NodeData.hpp"
-#include <X11/X.h>
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
 #include <freetype/fttypes.h>
 #include <ft2build.h>
 #include <string>
@@ -20,7 +17,7 @@ public:
   ~FontManager();
 
   RasterizedCanvas Rasterize();
-  Rect Measure();
+  LayoutMetrics Measure();
 
 private:
   FT_Library m_library{};

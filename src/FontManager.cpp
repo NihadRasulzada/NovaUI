@@ -13,7 +13,7 @@ FontManager::FontManager(std::string text, std::string font,
     : m_text(std::move(text)) {
   m_options.pixelHeight = font_size;
   if (font == "Roboto") {
-    const std::string font_path = "assets/fonts/Roboto-Regular.ttf";
+    const std::string font_path = "assets/fonts/roboto/Roboto-Regular.ttf";
     if (FT_Init_FreeType(&m_library))
       throw std::runtime_error("Failed to initialize FreeType");
     if (FT_New_Face(m_library, font_path.c_str(), 0, &m_face)) {
@@ -147,12 +147,11 @@ RasterizedCanvas FontManager::Rasterize() {
 
   const FT_Size_Metrics &metrics = m_face->size->metrics;
 
-  const int ascender = (metrics.ascender + 63) / 64;
+  const int ascender =
+      std::max(0, static_cast<int>((metrics.ascender + 63) / 64));
 
-  int lineHeight = (metrics.height + 63) / 64;
-
-  if (lineHeight <= 0)
-    lineHeight = m_options.pixelHeight;
+  const int lineHeight =
+      std::max({1, ascender, static_cast<int>((metrics.height + 63) / 64)});
 
   const FT_Pos maxWidth26 = static_cast<FT_Pos>(m_options.maxWidth) * 64;
 
@@ -322,6 +321,7 @@ RasterizedCanvas FontManager::Rasterize() {
 
   RasterizedCanvas result;
 
+  result.ascent = ascender;
   result.width = canvasWidth;
   result.height = canvasHeight;
   result.pixels = std::move(canvas);
@@ -329,8 +329,8 @@ RasterizedCanvas FontManager::Rasterize() {
   return result;
 }
 
-Rect FontManager::Measure() {
-  FT_Error error =
+LayoutMetrics FontManager::Measure() {
+  const FT_Error error =
       FT_Set_Pixel_Sizes(m_face, m_options.pixelWidth, m_options.pixelHeight);
 
   if (error) {
@@ -339,31 +339,25 @@ Rect FontManager::Measure() {
 
   const FT_Size_Metrics &metrics = m_face->size->metrics;
 
-  const int ascent = static_cast<int>((metrics.ascender + 63) / 64);
+  const int ascent =
+      std::max(0, static_cast<int>((metrics.ascender + 63) / 64));
 
   const int lineHeight =
-      std::max(1, static_cast<int>((metrics.height + 63) / 64));
+      std::max({1, ascent, static_cast<int>((metrics.height + 63) / 64)});
 
   const FT_Pos maxWidth26 = static_cast<FT_Pos>(m_options.maxWidth) * 64;
-
   const std::vector<uint32_t> codepoints = Utf8Decoder(m_text);
 
   FT_Pos penX = 0;
   FT_Pos maxLineWidth = 0;
-
   FT_UInt previousGlyph = 0;
-
   int lineCount = 1;
 
   for (uint32_t codepoint : codepoints) {
-
-    // Explicit line break.
     if (codepoint == '\n') {
       maxLineWidth = std::max(maxLineWidth, penX);
-
       penX = 0;
       previousGlyph = 0;
-
       ++lineCount;
       continue;
     }
@@ -376,57 +370,43 @@ Rect FontManager::Measure() {
 
     FT_Vector kerning{};
 
-    // Calculate kerning.
     if (previousGlyph != 0 && glyphIndex != 0 && FT_HAS_KERNING(m_face)) {
-      error = FT_Get_Kerning(m_face, previousGlyph, glyphIndex,
-                             FT_KERNING_DEFAULT, &kerning);
+      const FT_Error kerningError = FT_Get_Kerning(
+          m_face, previousGlyph, glyphIndex, FT_KERNING_DEFAULT, &kerning);
 
-      if (error) {
+      if (kerningError) {
         throw std::runtime_error("Failed to get glyph kerning");
       }
     }
 
-    // Load glyph.
-    error =
+    const FT_Error glyphError =
         FT_Load_Glyph(m_face, glyphIndex, FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP);
 
-    if (error) {
+    if (glyphError) {
       throw std::runtime_error("Failed to load glyph");
     }
 
     const FT_GlyphSlot slot = m_face->glyph;
-
     FT_Pos candidatePen = penX + kerning.x;
 
-    // Automatic line wrapping.
     if (penX > 0 && candidatePen + slot->advance.x > maxWidth26) {
       maxLineWidth = std::max(maxLineWidth, penX);
-
       ++lineCount;
-
       penX = 0;
       previousGlyph = 0;
-
       candidatePen = 0;
     }
 
-    // Advance to the next glyph position.
     penX = candidatePen + slot->advance.x;
-
     previousGlyph = glyphIndex;
   }
 
-  // Include the final line.
   maxLineWidth = std::max(maxLineWidth, penX);
 
-  // Convert 26.6 fixed-point to pixels.
-  const int width = static_cast<int>((maxLineWidth + 63) / 64);
+  const int width = std::max(1, static_cast<int>((maxLineWidth + 63) / 64));
+  const int height = lineCount * lineHeight;
+  const int descent = height - ascent;
 
-  const int totalHeight = lineCount * lineHeight;
-
-  // The baseline belongs to the first line.
-  const int descent = totalHeight - ascent;
-
-  return Rect{width, ascent, descent};
+  return LayoutMetrics{width, height, ascent, descent};
 }
 } // namespace NovaUI
