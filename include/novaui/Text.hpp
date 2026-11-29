@@ -1,5 +1,6 @@
 #pragma once
 
+#include "FontManager.hpp"
 #include "Node.hpp"
 #include <X11/X.h>
 #include <X11/Xlib.h>
@@ -24,6 +25,8 @@ private:
   std::string m_text;
   std::string m_font = "Roboto";
   int m_font_size = 24;
+  FontManager m_manager;
+  Rect m_bounds{};
 };
 
 inline std::shared_ptr<Node> Text(std::string text) {

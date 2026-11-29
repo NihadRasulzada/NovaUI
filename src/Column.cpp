@@ -20,6 +20,8 @@ void ColumnNode::Render(Display *display, Window window, GC gc) {
 }
 
 Rect ColumnNode::Layout(Display *display, GC gc) {
+  if (m_children.empty())
+    return Rect{0, 0, 0};
   int width = 0;
   int ascent = 0;
   int descent = 0;
@@ -40,7 +42,16 @@ Rect ColumnNode::Layout(Display *display, GC gc) {
 }
 
 void ColumnNode::Arrange(int x, int baseLineY) {
-  int baseLine = 0;
+  if (m_children.empty())
+    return;
+
+  int totalHeight = 0;
+
+  for (const auto &child : m_children) {
+    totalHeight += child.second.ascent + child.second.descent;
+  }
+
+  int baseLine = baseLineY - totalHeight + m_children.back().second.descent;
 
   for (auto &child : m_children) {
     baseLine += child.second.ascent;

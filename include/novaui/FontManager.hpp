@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Node.hpp"
 #include <X11/X.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -7,7 +8,6 @@
 #include <freetype/fttypes.h>
 #include <ft2build.h>
 #include <string>
-#include <utility>
 #include <vector>
 #include FT_FREETYPE_H
 #include FT_SYNTHESIS_H
@@ -52,10 +52,11 @@ public:
   ~FontManager();
 
   RasterizedCanvas Rasterize();
+  Rect Measure();
 
 private:
-  FT_Library m_library;
-  FT_Face m_face;
+  FT_Library m_library{};
+  FT_Face m_face{};
   TextOptions m_options;
   std::string m_text;
 };

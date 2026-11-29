@@ -1,5 +1,6 @@
 #include "novaui/FontManager.hpp"
 #include <cstdint>
+#include <freetype/freetype.h>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -18,7 +19,7 @@ FontManager::FontManager(std::string text, std::string font,
       throw std::runtime_error("Failed to load font: " + font_path);
     }
   } else {
-    // throw exception
+    throw std::invalid_argument("Unsupported font: " + font);
   }
 }
 
@@ -148,85 +149,100 @@ RasterizedCanvas FontManager::Rasterize() {
 
   int lineHeight = (metrics.height + 63) / 64;
 
-  if (lineHeight <= 0) {
+  if (lineHeight <= 0)
     lineHeight = m_options.pixelHeight;
-  }
 
-  std::vector<uint32_t> codepoints = Utf8Decoder(m_text);
+  const FT_Pos maxWidth26 = static_cast<FT_Pos>(m_options.maxWidth) * 64;
+
+  const std::vector<uint32_t> codepoints = Utf8Decoder(m_text);
 
   std::vector<GlyphBitmap> glyphs;
 
-  // Qelemin yeri.
+  // Current pen position.
   FT_Pos penX = 0;
 
-  // Evvelki GlyphId
+  // Previous glyph index.
   FT_UInt previousGlyph = 0;
 
-  // Setir
+  // Current line index.
   int line = 0;
+
+  // Maximum line width.
+  FT_Pos maxLineWidth = 0;
 
   for (uint32_t codepoint : codepoints) {
 
+    // Handle newline.
     if (codepoint == '\n') {
+      maxLineWidth = std::max(maxLineWidth, penX);
+
       ++line;
-
       penX = 0;
-
       previousGlyph = 0;
 
       continue;
     }
 
-    if (codepoint == '\r') {
+    // Ignore carriage return.
+    if (codepoint == '\r')
       continue;
-    }
 
-    FT_UInt glyphIndex = FT_Get_Char_Index(m_face, codepoint);
+    const FT_UInt glyphIndex = FT_Get_Char_Index(m_face, codepoint);
 
-    // Iki hemrif arasindaki mesafe.
+    // Calculate kerning.
     FT_Vector kerning{};
 
-    if (previousGlyph != 0 && glyphIndex != 0 && FT_HAS_KERNING(m_face))
-      FT_Get_Kerning(m_face, previousGlyph, glyphIndex, FT_KERNING_DEFAULT,
-                     &kerning);
+    if (previousGlyph != 0 && glyphIndex != 0 && FT_HAS_KERNING(m_face)) {
 
+      error = FT_Get_Kerning(m_face, previousGlyph, glyphIndex,
+                             FT_KERNING_DEFAULT, &kerning);
+
+      if (error)
+        throw std::runtime_error("Failed to get glyph kerning");
+    }
+
+    // Load glyph.
     error =
         FT_Load_Glyph(m_face, glyphIndex, FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP);
 
     if (error)
-      continue;
+      throw std::runtime_error("Failed to load glyph");
 
     FT_GlyphSlot slot = m_face->glyph;
 
-    error = FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL);
-
-    if (error)
-      continue;
-
+    // Calculate candidate pen position.
     FT_Pos candidatePen = penX + kerning.x;
-    // buna baxilacag ayrica nedir deye.
-    FT_Pos maxWidth26 = static_cast<FT_Pos>(m_options.maxWidth) * 64;
 
-    // setir dasanda novbeti setire kecmek ucundur.
+    // Handle automatic line wrapping.
     if (penX > 0 && candidatePen + slot->advance.x > maxWidth26) {
+
+      maxLineWidth = std::max(maxLineWidth, penX);
+
       ++line;
+
       penX = 0;
       previousGlyph = 0;
-      kerning.x = 0;
+
       candidatePen = 0;
     }
 
+    // Render glyph bitmap.
+    error = FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL);
+
+    if (error)
+      throw std::runtime_error("Failed to render glyph");
+
     const FT_Bitmap &bitmap = slot->bitmap;
 
-    int baseline = ascender + (line * lineHeight);
+    // Calculate glyph position.
+    const int baseline = ascender + (line * lineHeight);
 
-    int glyphX = ToPixels(candidatePen) + slot->bitmap_left;
+    const int glyphX = ToPixels(candidatePen) + slot->bitmap_left;
 
-    int glyphY = baseline - slot->bitmap_top;
+    const int glyphY = baseline - slot->bitmap_top;
 
     // Copy glyph bitmap.
     // FT_GlyphSlot will be overwritten by the next glyph.
-
     if (bitmap.buffer && bitmap.width > 0 && bitmap.rows > 0) {
 
       GlyphBitmap result;
@@ -251,50 +267,48 @@ RasterizedCanvas FontManager::Rasterize() {
       glyphs.push_back(std::move(result));
     }
 
+    // Advance pen position.
     penX = candidatePen + slot->advance.x;
 
     previousGlyph = glyphIndex;
   }
 
-  // for (auto &glyph : glyphs) {
-  //   std::cout << glyph.width << std::endl;
-  //   std::cout << glyph.height << std::endl;
-  //   for (size_t i = 0; i < glyph.pixels.size(); ++i) {
-  //     std::cout << static_cast<int>(glyph.pixels[i]) << " ";
-  //     if ((i + 1) % glyph.width == 0)
-  //       std::cout << "\n";
-  //   }
-  //   std::cout << "\n";
-  // }
+  // Include the final line width.
+  maxLineWidth = std::max(maxLineWidth, penX);
 
-  int canvasWidth = m_options.maxWidth;
+  // Calculate canvas dimensions.
+  const int canvasWidth =
+      std::max(1, static_cast<int>((maxLineWidth + 63) / 64));
 
-  int canvasHeight = (line + 1) * lineHeight;
+  const int canvasHeight = (line + 1) * lineHeight;
 
+  // Initialize canvas with background color.
   std::vector<Color> canvas(static_cast<size_t>(canvasWidth) * canvasHeight,
                             m_options.background);
 
+  // Draw glyphs onto canvas.
   for (const auto &glyph : glyphs) {
 
     for (unsigned int gy = 0; gy < glyph.height; ++gy) {
 
       for (unsigned int gx = 0; gx < glyph.width; ++gx) {
 
-        int dx = glyph.x + gx;
-        int dy = glyph.y + gy;
+        const int dx = glyph.x + gx;
+        const int dy = glyph.y + gy;
 
+        // Check canvas boundaries.
         if (dx < 0 || dy < 0 || dx >= canvasWidth || dy >= canvasHeight) {
           continue;
         }
 
-        uint8_t alpha = glyph.pixels[gy * glyph.width + gx];
+        const uint8_t alpha = glyph.pixels[gy * glyph.width + gx];
 
-        if (alpha == 0) {
+        if (alpha == 0)
           continue;
-        }
 
         Color &destination = canvas[static_cast<size_t>(dy) * canvasWidth + dx];
 
+        // Alpha blending.
         destination.r = Blend(destination.r, m_options.foreground.r, alpha);
 
         destination.g = Blend(destination.g, m_options.foreground.g, alpha);
@@ -305,9 +319,112 @@ RasterizedCanvas FontManager::Rasterize() {
   }
 
   RasterizedCanvas result;
-  result.height = canvasHeight;
+
   result.width = canvasWidth;
-  result.pixels = canvas;
+  result.height = canvasHeight;
+  result.pixels = std::move(canvas);
+
   return result;
+}
+
+Rect FontManager::Measure() {
+  FT_Error error =
+      FT_Set_Pixel_Sizes(m_face, m_options.pixelWidth, m_options.pixelHeight);
+
+  if (error) {
+    throw std::runtime_error("Failed to set font size");
+  }
+
+  const FT_Size_Metrics &metrics = m_face->size->metrics;
+
+  const int ascent = static_cast<int>((metrics.ascender + 63) / 64);
+
+  const int lineHeight =
+      std::max(1, static_cast<int>((metrics.height + 63) / 64));
+
+  const FT_Pos maxWidth26 = static_cast<FT_Pos>(m_options.maxWidth) * 64;
+
+  const std::vector<uint32_t> codepoints = Utf8Decoder(m_text);
+
+  FT_Pos penX = 0;
+  FT_Pos maxLineWidth = 0;
+
+  FT_UInt previousGlyph = 0;
+
+  int lineCount = 1;
+
+  for (uint32_t codepoint : codepoints) {
+
+    // Explicit line break.
+    if (codepoint == '\n') {
+      maxLineWidth = std::max(maxLineWidth, penX);
+
+      penX = 0;
+      previousGlyph = 0;
+
+      ++lineCount;
+      continue;
+    }
+
+    if (codepoint == '\r') {
+      continue;
+    }
+
+    const FT_UInt glyphIndex = FT_Get_Char_Index(m_face, codepoint);
+
+    FT_Vector kerning{};
+
+    // Calculate kerning.
+    if (previousGlyph != 0 && glyphIndex != 0 && FT_HAS_KERNING(m_face)) {
+      error = FT_Get_Kerning(m_face, previousGlyph, glyphIndex,
+                             FT_KERNING_DEFAULT, &kerning);
+
+      if (error) {
+        throw std::runtime_error("Failed to get glyph kerning");
+      }
+    }
+
+    // Load glyph.
+    error =
+        FT_Load_Glyph(m_face, glyphIndex, FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP);
+
+    if (error) {
+      throw std::runtime_error("Failed to load glyph");
+    }
+
+    const FT_GlyphSlot slot = m_face->glyph;
+
+    FT_Pos candidatePen = penX + kerning.x;
+
+    // Automatic line wrapping.
+    if (penX > 0 && candidatePen + slot->advance.x > maxWidth26) {
+      maxLineWidth = std::max(maxLineWidth, penX);
+
+      ++lineCount;
+
+      penX = 0;
+      previousGlyph = 0;
+
+      candidatePen = 0;
+    }
+
+    // Advance to the next glyph position.
+    penX = candidatePen + slot->advance.x;
+
+    previousGlyph = glyphIndex;
+  }
+
+  // Include the final line.
+  maxLineWidth = std::max(maxLineWidth, penX);
+
+  // Convert 26.6 fixed-point to pixels.
+  const int width = static_cast<int>((maxLineWidth + 63) / 64);
+
+  const int totalHeight = lineCount * lineHeight;
+
+  // The baseline belongs to the first line.
+  const int descent = totalHeight - ascent;
+
+  return Rect{width, ascent, descent};
 }
 } // namespace NovaUI

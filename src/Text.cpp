@@ -15,7 +15,8 @@
 
 namespace NovaUI {
 
-TextNode::TextNode(std::string text) : m_text(text) {}
+TextNode::TextNode(std::string text)
+    : m_text(text), m_manager(m_text, m_font, m_font_size) {}
 
 unsigned long PackChannel(uint8_t value, unsigned long mask) {
 
@@ -40,9 +41,7 @@ unsigned long ToX11Pixel(Visual *visual, const Color &color) {
 }
 
 void TextNode::Render(Display *display, Window window, GC gc) {
-  FontManager manager(m_text, m_font, m_font_size);
-
-  RasterizedCanvas canvas = manager.Rasterize();
+  RasterizedCanvas canvas = m_manager.Rasterize();
 
   Visual *visual = DefaultVisual(display, DefaultScreen(display));
 
@@ -79,8 +78,8 @@ void TextNode::Render(Display *display, Window window, GC gc) {
     }
   }
 
-  XPutImage(display, window, gc, image, 0, 0, m_x, m_y, canvas.width,
-            canvas.height);
+  XPutImage(display, window, gc, image, 0, 0, m_x, m_y - m_bounds.ascent,
+            canvas.width, canvas.height);
 
   XDestroyImage(image);
 
@@ -88,18 +87,7 @@ void TextNode::Render(Display *display, Window window, GC gc) {
 }
 
 Rect TextNode::Layout(Display *display, GC gc) {
-  XFontStruct *font = XQueryFont(display, XGContextFromGC(gc));
-
-  if (!font)
-    throw std::runtime_error("Failed to query font.");
-
-  int textWidth =
-      XTextWidth(font, m_text.c_str(), static_cast<int>(m_text.size()));
-
-  Rect rect{textWidth, font->ascent, font->descent};
-
-  XFreeFontInfo(nullptr, font, 1);
-
-  return rect;
+  m_bounds = m_manager.Measure();
+  return m_bounds;
 }
 } // namespace NovaUI
