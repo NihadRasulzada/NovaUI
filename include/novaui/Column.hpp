@@ -1,5 +1,6 @@
 #pragma once
 
+#include "INodeRenderPort.hpp"
 #include "Node.hpp"
 #include <X11/X.h>
 #include <X11/Xlib.h>
@@ -11,8 +12,8 @@ namespace NovaUI {
 class ColumnNode final : public Node {
 public:
   explicit ColumnNode(std::vector<std::shared_ptr<Node>> children);
-  void Render(Display *display, Window window, GC gc) override;
-  Rect Layout(Display *display, GC gc) override;
+  void Render(INodeRenderPort &renderer) override;
+  Rect Layout() override;
   void Arrange(int x, int baseLineY) override;
 
 private:

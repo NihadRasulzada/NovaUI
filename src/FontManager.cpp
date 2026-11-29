@@ -1,8 +1,10 @@
 #include "novaui/FontManager.hpp"
+#include <algorithm>
 #include <cstdint>
 #include <freetype/freetype.h>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace NovaUI {

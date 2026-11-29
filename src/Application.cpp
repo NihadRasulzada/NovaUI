@@ -1,4 +1,5 @@
 #include "novaui/Application.hpp"
+#include "novaui/X11NodeRenderAdapter.hpp"
 
 #include <X11/X.h>
 #include <X11/Xlib.h>
@@ -134,9 +135,10 @@ void Application::HandleEvent(const XEvent &event, bool &running,
 void Application::Render() {
   XSetForeground(m_display, m_gc, BlackPixel(m_display, m_screen));
 
-  Rect bound = m_root->Layout(m_display, m_gc);
+  Rect bound = m_root->Layout();
   m_root->Arrange(0, bound.ascent);
-  m_root->Render(m_display, m_window, m_gc);
+  X11NodeRenderAdapter renderer(m_display, m_window, m_gc);
+  m_root->Render(renderer);
 
   XFlush(m_display);
 }

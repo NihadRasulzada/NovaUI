@@ -11,13 +11,13 @@ RowNode::RowNode(std::vector<std::shared_ptr<Node>> children) {
     m_children.push_back(std::make_pair(std::move(child), Rect{}));
   }
 }
-void RowNode::Render(Display *display, Window window, GC gc) {
+void RowNode::Render(INodeRenderPort &renderer) {
   for (const auto &child : m_children) {
-    child.first->Render(display, window, gc);
+    child.first->Render(renderer);
   }
 }
 
-Rect RowNode::Layout(Display *display, GC gc) {
+Rect RowNode::Layout() {
   int width = 0;
   int ascent = 0;
   int descent = 0;
@@ -25,7 +25,7 @@ Rect RowNode::Layout(Display *display, GC gc) {
   Rect bound;
 
   for (auto &child : m_children) {
-    bound = child.first->Layout(display, gc);
+    bound = child.first->Layout();
     child.second = bound;
     width += bound.width;
     ascent = std::max(ascent, bound.ascent);

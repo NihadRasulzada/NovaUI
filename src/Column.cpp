@@ -13,13 +13,13 @@ ColumnNode::ColumnNode(std::vector<std::shared_ptr<Node>> children) {
   }
 }
 
-void ColumnNode::Render(Display *display, Window window, GC gc) {
+void ColumnNode::Render(INodeRenderPort &renderer) {
   for (const auto &child : m_children) {
-    child.first->Render(display, window, gc);
+    child.first->Render(renderer);
   }
 }
 
-Rect ColumnNode::Layout(Display *display, GC gc) {
+Rect ColumnNode::Layout() {
   if (m_children.empty())
     return Rect{0, 0, 0};
   int width = 0;
@@ -29,7 +29,7 @@ Rect ColumnNode::Layout(Display *display, GC gc) {
   Rect bound;
 
   for (auto &child : m_children) {
-    bound = child.first->Layout(display, gc);
+    bound = child.first->Layout();
     child.second = bound;
     width = std::max(width, bound.width);
     ascent += bound.ascent + bound.descent;
