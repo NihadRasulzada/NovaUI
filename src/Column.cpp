@@ -1,12 +1,14 @@
 #include "novaui/Column.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 #include <utility>
 
 namespace NovaUI {
 
-ColumnNode::ColumnNode(std::vector<std::shared_ptr<Node>> children) {
+ColumnNode::ColumnNode(std::vector<std::shared_ptr<Node>> children, int gap)
+    : gap(gap) {
   m_children.reserve(children.size());
 
   for (auto &child : children) {
@@ -52,16 +54,14 @@ void ColumnNode::Arrange(int x, int baselineY) {
     return;
   }
 
-  // İlk uşağın yuxarı sərhədi: baseline - ascent.
   int childTop = baselineY - m_children.front().second.ascent;
 
-  for (auto &child : m_children) {
-    const LayoutMetrics &metrics = child.second;
+  for (const auto &[child, metrics] : m_children) {
     const int childBaselineY = childTop + metrics.ascent;
 
-    child.first->Arrange(x, childBaselineY);
-    childTop += metrics.height;
+    child->Arrange(x, childBaselineY);
+
+    childTop += metrics.height + gap;
   }
 }
-
 } // namespace NovaUI

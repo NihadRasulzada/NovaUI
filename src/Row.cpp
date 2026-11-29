@@ -1,12 +1,14 @@
 #include "novaui/Row.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 #include <utility>
 
 namespace NovaUI {
 
-RowNode::RowNode(std::vector<std::shared_ptr<Node>> children) {
+RowNode::RowNode(std::vector<std::shared_ptr<Node>> children, int gap)
+    : gap(gap) {
   m_children.reserve(children.size());
 
   for (auto &child : children) {
@@ -42,10 +44,16 @@ LayoutMetrics RowNode::Layout() {
 void RowNode::Arrange(int x, int baselineY) {
   Node::Arrange(x, baselineY);
 
-  for (auto &child : m_children) {
-    // Bütün uşaqlar eyni baseline-da yerləşir.
-    child.first->Arrange(x, baselineY);
-    x += child.second.width;
+  for (size_t i = 0; i < m_children.size(); ++i) {
+    auto &[child, size] = m_children[i];
+
+    child->Arrange(x, baselineY);
+
+    x += size.width;
+
+    if (i + 1 < m_children.size()) {
+      x += gap;
+    }
   }
 }
 
