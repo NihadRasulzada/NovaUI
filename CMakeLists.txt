@@ -18,6 +18,7 @@ add_library(NovaUI
     src/Text.cpp
     src/Column.cpp 
     src/Row.cpp
+    src/FontManager.cpp
 )
 
 target_include_directories(NovaUI PUBLIC

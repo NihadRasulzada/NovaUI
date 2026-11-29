@@ -10,8 +10,8 @@ namespace NovaUI {
 
 namespace {
 
-constexpr unsigned int WindowWidth = 800;
-constexpr unsigned int WindowHeight = 600;
+constexpr unsigned int WindowWidth = 1600;
+constexpr unsigned int WindowHeight = 1200;
 
 } // namespace
 

@@ -1,0 +1,43 @@
+src/
+├── text/
+│   ├── TextNode.hpp
+│   ├── TextNode.cpp
+│   │
+│   ├── TextRenderer.hpp
+│   ├── TextRenderer.cpp
+│   │
+│   ├── font/
+│   │   ├── Font.hpp
+│   │   ├── Font.cpp
+│   │   ├── FontManager.hpp
+│   │   └── FontManager.cpp
+│   │
+│   ├── shaping/
+│   │   ├── Utf8Decoder.hpp
+│   │   ├── Utf8Decoder.cpp
+│   │   ├── TextShaper.hpp
+│   │   └── TextShaper.cpp
+│   │
+│   ├── layout/
+│   │   ├── TextLayout.hpp
+│   │   ├── TextLayout.cpp
+│   │   ├── GlyphPosition.hpp
+│   │   └── LineMetrics.hpp
+│   │
+│   ├── rasterizer/
+│   │   ├── GlyphRasterizer.hpp
+│   │   ├── GlyphRasterizer.cpp
+│   │   ├── GlyphBitmap.hpp
+│   │   └── BitmapUtils.hpp
+│   │
+│   └── canvas/
+│       ├── TextCanvas.hpp
+│       ├── TextCanvas.cpp
+│       ├── Color.hpp
+│       └── Blend.hpp
+│
+└── platform/
+    └── linux/
+        └── x11/
+            ├── X11TextRenderer.hpp
+            └── X11TextRenderer.cpp
