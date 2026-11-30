@@ -1,0 +1,119 @@
+DPR (Device Pixel Ratio) əsasən **ekranın fiziki pixel sıxlığına və əməliyyat sisteminin scaling parametrinə** əsasən müəyyən edilir.
+
+Yəni biz DPR-i özümüz təsadüfi artırıb-azaltmırıq. Əsasən əməliyyat sistemindən və display server-dən əldə edirik.
+
+## **1. DPR necə müəyyən olunur?**
+
+Məsələn, eyni 1920×1080 resolution-a malik iki ekran düşün:
+
+**Ekran A**
+
+# **1.0 DPR**
+
+100 CSS px = 100 physical px
+
+**Ekran B**
+
+# **2.0 DPR**
+
+100 CSS px = 200 physical px
+
+Yüksək DPI ekranlarda eyni məntiqi ölçünün daha çox fiziki pixel ilə render edilməsi görüntünün daha aydın olmasına imkan verir.
+
+## **2. Linux X11-də bunu necə əldə edəcəyik?**
+
+Sən hazırda NovaUI üçün X11 istifadə edirsən.
+
+X11-də ekran haqqında məlumatları əldə etmək üçün:
+
+```
+Display* display = XOpenDisplay(nullptr);
+
+int screen = DefaultScreen(display);
+
+int widthPx = DisplayWidth(display, screen);
+int heightPx = DisplayHeight(display, screen);
+
+int widthMm = DisplayWidthMM(display, screen);
+int heightMm = DisplayHeightMM(display, screen);
+```
+
+Fiziki pixel sıxlığını təxmini hesablamaq mümkündür:
+
+```
+double dpiX = widthPx * 25.4 / widthMm;
+double dpiY = heightPx * 25.4 / heightMm;
+```
+
+Burada:
+
+- `widthPx` — ekranın fiziki pixel eni.
+- `widthMm` — ekranın millimetrlə eni.
+- `25.4` — bir inch-in millimetr qarşılığı.
+
+Amma vacib məqam: X11-in verdiyi millimetr ölçüləri bəzən düzgün olmur. Buna görə təkcə bu məlumatla DPR təyin etmək etibarlı deyil.
+
+## **3. Linux-da başqa nədən istifadə edə bilərik?**
+
+| Mənbə               | Məlumat                                   |
+| ------------------- | ----------------------------------------- |
+| X11 RandR           | Monitor resolution və monitor məlumatları |
+| Xft.dpi             | Font DPI konfiqurasiyası                  |
+| Xresources          | İstifadəçinin scaling parametrləri        |
+| Desktop Environment | GNOME/KDE scaling parametrləri            |
+
+X11-də monitor məlumatları üçün RandR API istifadə edə bilərsən.
+
+## **4. NovaUI üçün necə arxitektura qurardım?**
+
+Mən DPR-i `Application` daxilində hesablamaq əvəzinə ayrıca `DisplayManager` məsuliyyəti edərdim.
+
+```
+struct DisplayMetrics {
+    float dpi = 96.0f;
+    float devicePixelRatio = 1.0f;
+
+    int width = 0;
+    int height = 0;
+};
+
+class DisplayManager {
+public:
+    DisplayMetrics GetMetrics();
+};
+```
+
+Sonra:
+
+```
+float ToPhysicalPixels(float logicalPixels) {
+    return logicalPixels * m_metrics.devicePixelRatio;
+}
+
+float ToLogicalPixels(float physicalPixels) {
+    return physicalPixels / m_metrics.devicePixelRatio;
+}
+```
+
+## **5. DPR nə vaxt dəyişəcək?**
+
+Məsələn:
+
+- İstifadəçi GNOME-da display scaling-i dəyişəndə.
+- İstifadəçi fərqli DPI-a malik monitora pəncərəni keçirəndə.
+- Monitor konfiqurasiyası dəyişəndə.
+- Tətbiq başqa monitorda açıldıqda.
+
+Bu dəyişikliklər üçün `DisplayChanged` və ya `ScaleChanged` event-ləri nəzərdə tutmaq olar.
+
+**Mənim NovaUI üçün konkret tövsiyəm:**
+
+İlk versiyada:
+
+1. Logical pixel sistemini müəyyən et.
+2. DPR üçün başlanğıc dəyərini `1.0` götür.
+3. Layout hesablamalarını logical pixel ilə apar.
+4. Rasterization zamanı logical ölçüləri physical pixel-ə çevir.
+5. Sonra X11 RandR və desktop environment scaling inteqrasiyasını əlavə et.
+
+Bir şeyi unutma: **DPR font size, border width, padding və bütün UI ölçülərinə eyni qaydada tətbiq edilməlidir.** Əks halda yüksək DPI ekranlarda UI elementlərinin nisbətləri pozulacaq.
