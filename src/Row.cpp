@@ -7,7 +7,7 @@
 
 namespace NovaUI {
 
-RowNode::RowNode(std::vector<std::shared_ptr<Node>> children, int gap)
+RowNode::RowNode(std::vector<std::unique_ptr<Node>> children, int gap)
     : gap(gap) {
   m_children.reserve(children.size());
 

@@ -17,7 +17,7 @@ public:
   Application &operator=(const Application &) = delete;
 
   void Run();
-  void SetRoot(std::function<std::shared_ptr<Node>()> root);
+  void SetRoot(std::function<std::unique_ptr<Node>()> root);
   void SetTitle(std::string title);
 
 private:
@@ -35,7 +35,7 @@ private:
 
   std::string m_title;
 
-  std::shared_ptr<Node> m_root;
-  std::function<std::shared_ptr<Node>()> m_rootFactory;
+  std::unique_ptr<Node> m_root;
+  std::function<std::unique_ptr<Node>()> m_rootFactory;
 };
 } // namespace NovaUI

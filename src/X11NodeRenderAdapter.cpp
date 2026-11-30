@@ -78,7 +78,5 @@ void X11NodeRenderAdapter::DrawText(int x, int y, int ascent,
             canvas.height);
 
   XDestroyImage(image);
-
-  XFlush(m_display);
 }
 } // namespace NovaUI

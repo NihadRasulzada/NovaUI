@@ -25,7 +25,7 @@ private:
   FontManager m_manager;
 };
 
-inline std::shared_ptr<Node> Text(std::string text) {
-  return std::make_shared<TextNode>(std::move(text));
+inline std::unique_ptr<Node> Text(std::string text) {
+  return std::make_unique<TextNode>(std::move(text));
 }
 } // namespace NovaUI

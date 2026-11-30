@@ -11,7 +11,7 @@ namespace NovaUI {
 
 class ColumnNode final : public Node {
 public:
-  explicit ColumnNode(std::vector<std::shared_ptr<Node>> children, int gap);
+  explicit ColumnNode(std::vector<std::unique_ptr<Node>> children, int gap);
 
   void Render(INodeRenderPort &renderer) override;
   LayoutMetrics Layout() override;
@@ -21,12 +21,18 @@ public:
   int gap = 0;
 
 private:
-  std::vector<std::pair<std::shared_ptr<Node>, LayoutMetrics>> m_children{};
+  std::vector<std::pair<std::unique_ptr<Node>, LayoutMetrics>> m_children{};
 };
 
-inline std::shared_ptr<Node> Column(std::vector<std::shared_ptr<Node>> children,
-                                    int gap) {
-  return std::make_shared<ColumnNode>(std::move(children), gap);
+template <typename... T>
+inline std::unique_ptr<Node> Column(int gap, T &&...children) {
+  std::vector<std::unique_ptr<Node>> nodes;
+
+  nodes.reserve(sizeof...(T));
+
+  (nodes.emplace_back(std::forward<T>(children)), ...);
+
+  return std::make_unique<ColumnNode>(std::move(nodes), gap);
 }
 
 } // namespace NovaUI

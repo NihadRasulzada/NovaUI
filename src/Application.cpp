@@ -37,7 +37,7 @@ Application::~Application() {
   XCloseDisplay(m_display);
 }
 
-void Application::SetRoot(std::function<std::shared_ptr<Node>()> root) {
+void Application::SetRoot(std::function<std::unique_ptr<Node>()> root) {
 
   if (!root)
     throw std::invalid_argument("Root factory cannot be empty.");

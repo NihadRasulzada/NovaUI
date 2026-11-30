@@ -1,13 +1,12 @@
 #include "novaui/Column.hpp"
 
 #include <algorithm>
-#include <cstddef>
 #include <stdexcept>
 #include <utility>
 
 namespace NovaUI {
 
-ColumnNode::ColumnNode(std::vector<std::shared_ptr<Node>> children, int gap)
+ColumnNode::ColumnNode(std::vector<std::unique_ptr<Node>> children, int gap)
     : gap(gap) {
   m_children.reserve(children.size());
 
