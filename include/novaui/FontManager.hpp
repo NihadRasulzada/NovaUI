@@ -19,6 +19,9 @@ public:
   RasterizedCanvas Rasterize();
   LayoutMetrics Measure();
 
+  void SetForegroundColor(Color color);
+  void SetBackgroundColor(Color color);
+
 private:
   FT_Library m_library{};
   FT_Face m_face{};

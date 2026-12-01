@@ -15,9 +15,9 @@ struct GlyphBitmap {
 };
 
 struct Color {
-  uint8_t r = 20;
-  uint8_t g = 20;
-  uint8_t b = 20;
+  uint8_t r = 0;
+  uint8_t g = 0;
+  uint8_t b = 0;
 };
 
 struct TextOptions {
@@ -26,8 +26,8 @@ struct TextOptions {
 
   int maxWidth = 1600;
 
-  Color foreground{20, 20, 20};
-  Color background{255, 255, 255};
+  Color foreground;
+  Color background;
 };
 
 struct RasterizedCanvas {

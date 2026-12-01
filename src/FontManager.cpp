@@ -33,6 +33,14 @@ FontManager::~FontManager() {
     FT_Done_FreeType(m_library);
 }
 
+void FontManager::SetForegroundColor(Color color) {
+  m_options.foreground = color;
+}
+
+void FontManager::SetBackgroundColor(Color color) {
+  m_options.background = color;
+}
+
 std::vector<uint32_t> Utf8Decoder(std::string &text) {
   std::vector<uint32_t> result;
 
