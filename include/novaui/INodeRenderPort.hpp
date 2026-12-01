@@ -6,6 +6,6 @@ namespace NovaUI {
 class INodeRenderPort {
 public:
   virtual ~INodeRenderPort() = default;
-  virtual void DrawText(int x, int y, int ascent, RasterizedCanvas &canvas) = 0;
+  virtual void DrawText(int x, int y, RasterizedCanvas &canvas) = 0;
 };
 } // namespace NovaUI

@@ -9,7 +9,7 @@ void TextNode::Render(INodeRenderPort &renderer) {
   m_manager.SetForegroundColor(m_foregroundColor);
   m_manager.SetBackgroundColor(m_backgroundColor);
   RasterizedCanvas canvas = m_manager.Rasterize();
-  renderer.DrawText(m_x, m_y, canvas.ascent, canvas);
+  renderer.DrawText(m_x, m_y, canvas);
 }
 
 LayoutMetrics TextNode::Layout() { return m_manager.Measure(); }

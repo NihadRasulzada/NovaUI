@@ -37,8 +37,7 @@ unsigned long ToX11Pixel(Visual *visual, const Color &color) {
          PackChannel(color.b, visual->blue_mask);
 }
 
-void X11NodeRenderAdapter::DrawText(int x, int y, int ascent,
-                                    RasterizedCanvas &canvas) {
+void X11NodeRenderAdapter::DrawText(int x, int y, RasterizedCanvas &canvas) {
   Visual *visual = DefaultVisual(m_display, DefaultScreen(m_display));
 
   if (visual->c_class != TrueColor) {
@@ -74,8 +73,8 @@ void X11NodeRenderAdapter::DrawText(int x, int y, int ascent,
     }
   }
 
-  XPutImage(m_display, m_window, m_gc, image, 0, 0, x, y - ascent, canvas.width,
-            canvas.height);
+  XPutImage(m_display, m_window, m_gc, image, 0, 0, x, y - canvas.ascent,
+            canvas.width, canvas.height);
 
   XDestroyImage(image);
 }

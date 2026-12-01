@@ -7,7 +7,7 @@ public:
   X11NodeRenderAdapter(Display *display, Window window, GC gc);
   ~X11NodeRenderAdapter() override = default;
 
-  void DrawText(int x, int y, int ascent, RasterizedCanvas &canvas) override;
+  void DrawText(int x, int y, RasterizedCanvas &canvas) override;
 
 private:
   Display *m_display;
