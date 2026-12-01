@@ -1,6 +1,6 @@
 # NovaUI — Updated Architecture Roadmap
 
-> **Yenilənmə tarixi:** 30 noyabr 2026  
+> **Yenilənmə tarixi:** 1 dekabr 2026  
 > **Əsas:** təqdim edilmiş son `include/`, `src/` və `examples/` kod snapshot-u.  
 > **Məqsəd:** artıq implement edilmiş işləri təkrar task kimi göstərmədən, NovaUI-nın növbəti arxitektura mərhələlərini prioritetləşdirmək.
 
@@ -19,6 +19,9 @@ Aşağıdakı işlər təqdim edilmiş kodda görünür və roadmap-dan ayrıca 
 - `Row` və `Column` kompozisiyası, child-ların ardıcıl yerləşdirilməsi və `gap` parametri mövcuddur.
 - FreeType inteqrasiyası, font yükləmə, UTF-8 decoding, glyph lookup, kerning, sadə line wrapping və glyph rasterization işlənib.
 - `Application` üçün root factory, title, run lifecycle və X11 event loop mövcuddur.
+- Node tree exclusive ownership modelinə keçirilib: `RowNode`, `ColumnNode` və `Application` node-ları `std::unique_ptr<Node>` ilə saxlayır; `Row()`, `Column()` və `SetRoot()` API-ləri də bu modelə uyğundur.
+- `TextNode` rasterized canvas-ı `INodeRenderPort`-a ötürür; X11 drawing əməliyyatları adapter-də qalır.
+- `XFlush()` draw cycle sonunda `Application::Render()` daxilində bir dəfə çağırılır.
 
 Bunlar hazırkı arxitekturanın başlanğıc nöqtəsidir. Eyni işləri sıfırdan qurmaq lazım deyil.
 
@@ -29,7 +32,6 @@ Bunlar hazırkı arxitekturanın başlanğıc nöqtəsidir. Eyni işləri sıfı
 | Geometry      | `Rect` və `Size` var, amma əsas layout kontraktı hələ `LayoutMetrics` və baseline koordinatları üzərindədir | Ümumi widget-lər üçün vahid ölçü/yerləşdirmə modeli tamamlanmayıb        |
 | Layout        | `Layout()` constraints almır; `Arrange(x, baselineY)` istifadə olunur                                       | Min/max ölçü, available space və alignment yoxdur                        |
 | Row/Column    | `gap` yerləşdirmədə istifadə olunur, amma ölçü hesablamasına daxil edilmir                                  | Ölçülən nəticə faktiki yerləşdirilən ölçüdən kiçik ola bilər             |
-| Ownership     | Child-lar və root `std::shared_ptr<Node>` ilə saxlanılır                                                    | Eyni node bir neçə parent-ə verilə bilər; single-parent qaydası qorunmur |
 | Rendering     | Render port yalnız `DrawText()` təmin edir                                                                  | Rectangle, fill, clipping və digər widget əməliyyatları yoxdur           |
 | Platform      | `Application.hpp/.cpp` birbaşa X11 istifadə edir                                                            | X11 hələ UI/application sərhədindən çıxarılmayıb                         |
 | Text          | `FontManager` font resursu, decoding, layout, wrapping və rasterization işlərini birləşdirir                | Ölçmə və rasterization alqoritmləri təkrarlanır; cache və shaping yoxdur |
@@ -121,40 +123,7 @@ Core
 
 ---
 
-## Phase 2 — Node tree ownership və parent invariant
-
-**Prioritet: P0**
-
-**Məqsəd:** node tree-də ownership və lifecycle qaydalarını açıq etmək.
-
-### Hazırkı vəziyyət
-
-`RowNode`, `ColumnNode` və `Application` child/root node-ları `std::shared_ptr<Node>` ilə saxlayır. Kodda single-parent invariant və parent əlaqəsi yoxdur.
-
-### Qalan işlər
-
-1. NovaUI node tree-si üçün qaydanı təsdiqlə: bir node maksimum bir parent-ə sahib ola bilər.
-2. Tree ownership üçün `std::unique_ptr<Node>` modelinə keçidi həyata keçir. Container öz child-larının sahibi olsun; `Application` root node-un sahibi olsun.
-3. `Row()`, `Column()` və `SetRoot()` factory/API-lərini seçilmiş ownership modelinə uyğunlaşdır.
-4. Parent pointer lazım olduqda onu non-owning əlaqə kimi saxla; parent child-ı `shared_ptr` ilə geri sahiblenməsin.
-5. Eyni node-un ikinci parent-ə əlavə edilməsini qadağan et və ya açıq detach/attach qaydası müəyyən et.
-6. Cycle yaranmasının qarşısını al.
-7. Node destruction və child lifecycle davranışını test et.
-
-### Qərar qeydi
-
-Tree strukturu üçün default seçim exclusive ownership olmalıdır. `shared_ptr` yalnız node-un bir neçə müstəqil owner tərəfindən paylaşılması real use-case ilə sübut olunarsa saxlanılsın.
-
-### Tamamlanma meyarları
-
-- Hər node-un maksimum bir parent-i olur.
-- Ownership API-dən aydın görünür.
-- Parent-child reference cycle mümkün deyil.
-- Root və child destruction qaydası proqnozlaşdırılandır.
-
----
-
-## Phase 3 — Rendering API-ni genişləndirmək və X11 renderer-i təmizləmək
+## Phase 2 — Rendering API-ni genişləndirmək və X11 renderer-i təmizləmək
 
 **Prioritet: P0**
 
@@ -169,14 +138,12 @@ Tree strukturu üçün default seçim exclusive ownership olmalıdır. `shared_p
 ### Qalan işlər
 
 1. Mövcud portu birdən-birə yenidən yazmaq əvəzinə ehtiyaca uyğun genişləndir: `DrawText` ilə yanaşı `FillRect`, `DrawRect` və clipping əməliyyatları əlavə et.
-2. `TextNode` yalnız text layout/raster nəticəsini render portuna təqdim etsin.
-3. `RasterizedCanvas` üçün background-a əvvəlcədən blend edilmiş RGB əvəzinə alpha coverage və ya aydın RGBA kontraktı müəyyən et. Hazırkı ağ background üzərində blend edilmiş canvas fərqli background üzərində düzgün şəffaf görünməyə bilər.
-4. Render metodlarının data-nı dəyişməsinə ehtiyac yoxdursa, `RasterizedCanvas` `const` reference ilə ötürülsün.
-5. X11 `XImage` və ona aid buffer allocation/free prosesini RAII ilə idarə et.
-6. `XFlush()` çağırışı `DrawText()` daxilindən çıxarılsın; frame/draw cycle sonunda bir dəfə flush edilsin.
-7. Clipping koordinatlarının local, window və ya device space-dən hansında olduğu müəyyənləşdirilsin.
-8. Fake renderer ilə UI rendering contract testləri yazılsın.
-9. `X11NodeRenderAdapter.hpp` X11 backend-in header-i kimi saxlanılsın; ümumi UI public API-si onu tələb etməsin.
+2. `RasterizedCanvas` üçün background-a əvvəlcədən blend edilmiş RGB əvəzinə alpha coverage və ya aydın RGBA kontraktı müəyyən et. Hazırkı ağ background üzərində blend edilmiş canvas fərqli background üzərində düzgün şəffaf görünməyə bilər.
+3. Render metodlarının data-nı dəyişməsinə ehtiyac yoxdursa, `RasterizedCanvas` `const` reference ilə ötürülsün.
+4. X11 `XImage` və ona aid buffer allocation/free prosesini RAII ilə idarə et.
+5. Clipping koordinatlarının local, window və ya device space-dən hansında olduğu müəyyənləşdirilsin.
+6. Fake renderer ilə UI rendering contract testləri yazılsın.
+7. `X11NodeRenderAdapter.hpp` X11 backend-in header-i kimi saxlanılsın; ümumi UI public API-si onu tələb etməsin.
 
 ### İndi edilməməli olanlar
 
@@ -191,12 +158,11 @@ Bunlar ölçülə bilən ehtiyac yaranandan sonra nəzərdən keçirilsin.
 - UI node-ları Xlib çağırmır.
 - Painter contract text, fill, rectangle və clipping kimi ilkin widget ehtiyaclarını qarşılayır.
 - X11 resource lifecycle-ı backend-də RAII ilə idarə olunur.
-- Hər node ayrıca `XFlush()` etmir.
 - Fake Painter ilə rendering logic test edilə bilir.
 
 ---
 
-## Phase 4 — X11 platform backend və Application ayrılması
+## Phase 3 — X11 platform backend və Application ayrılması
 
 **Prioritet: P0**
 
@@ -227,7 +193,7 @@ Bunlar ölçülə bilən ehtiyac yaranandan sonra nəzərdən keçirilsin.
 
 ---
 
-## Phase 5 — Text Engine və FontManager refactor
+## Phase 4 — Text Engine və FontManager refactor
 
 **Prioritet: P1**
 
@@ -235,14 +201,14 @@ Bunlar ölçülə bilən ehtiyac yaranandan sonra nəzərdən keçirilsin.
 
 ### Hazırkı vəziyyət
 
-`FontManager` hazırda FreeType library/face lifetime-ını, UTF-8 decoding-i, glyph lookup-u, kerning-i, line wrapping-i, ölçməni və rasterization-u eyni sinifdə saxlayır. `Measure()` və `Rasterize()` text traversal məntiqini ayrıca təkrarlayır.
+`FontManager` FreeType library/face lifetime-ını, glyph lookup-u, kerning-i, line wrapping-i, ölçməni və rasterization-u birləşdirir. `Utf8Decoder` artıq `FontManager.cpp` daxilində ayrıca free helper-dir, lakin ayrıca test edilə bilən modul/interface deyil. `Measure()` və `Rasterize()` text traversal məntiqini ayrıca təkrarlayır.
 
 ### Qalan işlər
 
 1. `FT_Library` və `FT_Face` üçün RAII wrapper və ya uyğun private implementation qur.
 2. Raw FreeType handle saxlayan sinfin copy constructor/assignment davranışını açıq müəyyən et. Default copy qadağan edilsin; ehtiyac varsa move dəstəklənsin.
 3. FreeType library lifetime-ını hər `TextNode` üçün ayrıca yaratmaq əvəzinə idarə olunan Text/Font subsystem səviyyəsinə keçir.
-4. UTF-8 decoder-i ayrıca, pure və unit-test edilə bilən funksiya/modul et; `std::string`-i dəyişmədən `std::string_view` qəbul etməyi nəzərdən keçir.
+4. `Utf8Decoder`-i ayrıca test edilə bilən modul/funksiya kimi ayır və ya expose et; mutable `std::string&` əvəzinə `std::string_view` qəbul et.
 5. `Measure()` və `Rasterize()` üçün ortaq `TextLayoutResult` yarat: glyph id, mövqe, advance, line və ölçü məlumatları bir dəfə hesablansın.
 6. Glyph bitmap generation həmin layout nəticəsindən istifadə etsin.
 7. Font resolution-u `assets/fonts/roboto/Roboto-Regular.ttf` sərt yolundan ayır. Font family/path seçimi konfiqurasiya olunsun.
@@ -272,7 +238,7 @@ Bunlar ölçülə bilən ehtiyac yaranandan sonra nəzərdən keçirilsin.
 
 ---
 
-## Phase 6 — Input Event, Hit Testing və Interaction
+## Phase 5 — Input Event, Hit Testing və Interaction
 
 **Prioritet: P1**
 
@@ -307,7 +273,7 @@ React hook/Virtual DOM modeli yaratmaq lazım deyil. NovaUI retained-mode C++ to
 
 ---
 
-## Phase 7 — Layout/Paint Invalidation və Cache
+## Phase 6 — Layout/Paint Invalidation və Cache
 
 **Prioritet: P1**
 
@@ -337,7 +303,7 @@ React hook/Virtual DOM modeli yaratmaq lazım deyil. NovaUI retained-mode C++ to
 
 ---
 
-## Phase 8 — Lightweight Style və Widget API
+## Phase 7 — Lightweight Style və Widget API
 
 **Prioritet: P2**
 
@@ -345,7 +311,7 @@ React hook/Virtual DOM modeli yaratmaq lazım deyil. NovaUI retained-mode C++ to
 
 ### Hazırkı vəziyyət
 
-`Color` və `TextOptions` mövcuddur, lakin ümumi style modeli, background/border drawing və interaktiv widget API-si yoxdur.
+`Color` və `TextOptions` text rendering üçün mövcuddur, lakin bütün node/widget-lər üçün ümumi style modeli, background/border drawing və interaktiv widget API-si yoxdur.
 
 ### Qalan işlər
 
@@ -368,7 +334,7 @@ React hook/Virtual DOM modeli yaratmaq lazım deyil. NovaUI retained-mode C++ to
 
 ---
 
-## Phase 9 — Test, Stabilizasiya və Distribution
+## Phase 8 — Test, Stabilizasiya və Distribution
 
 **Prioritet: P1 / P2**
 
@@ -407,15 +373,14 @@ Aşağıdakı issue-lər yalnız qalan işləri əhatə edir. Əvvəlki roadmap-
 | NOVA-NEXT-001 | Fix Row/Column measured size to include gaps                     | P0        | —                     |
 | NOVA-NEXT-002 | Finalize Geometry and baseline semantics                         | P0        | —                     |
 | NOVA-NEXT-003 | Introduce constraint-based Measure and Arrange(Rect) contracts   | P0        | 001, 002              |
-| NOVA-NEXT-004 | Enforce exclusive Node ownership and single-parent invariant     | P0        | —                     |
 | NOVA-NEXT-005 | Expand INodeRenderPort into a minimal Painter API                | P0        | 002                   |
 | NOVA-NEXT-006 | Introduce alpha/coverage-based text raster output                | P1        | 005                   |
-| NOVA-NEXT-007 | Add RAII for X11 image resources and centralize frame flush      | P1        | 005                   |
+| NOVA-NEXT-007 | Add RAII for X11 image resources                                 | P1        | 005                   |
 | NOVA-NEXT-008 | Move X11 window lifecycle out of Application                     | P0        | —                     |
 | NOVA-NEXT-009 | Add platform-independent event contracts and X11 translation     | P1        | 008                   |
 | NOVA-NEXT-010 | Refactor FreeType handles with safe RAII/copy-move semantics     | P1        | —                     |
 | NOVA-NEXT-011 | Share TextLayoutResult between measure and rasterization         | P1        | 010                   |
-| NOVA-NEXT-012 | Extract UTF-8 decoder and add text pipeline tests                | P1        | —                     |
+| NOVA-NEXT-012 | Expose/test UTF-8 decoder and add text pipeline tests            | P1        | —                     |
 | NOVA-NEXT-013 | Replace hard-coded font path and synchronize TextOptions changes | P1        | 010, 011              |
 | NOVA-NEXT-014 | Implement hit testing and basic event dispatch                   | P1        | 003, 009              |
 | NOVA-NEXT-015 | Add focus management and Button callbacks                        | P1        | 014                   |
@@ -434,14 +399,13 @@ Praktik olaraq növbəti iş ardıcıllığı belə olmalıdır:
 1. **Row/Column ölçü hesablamasını düzəlt.** Gap-in ölçüyə daxil olmaması hazırda konkret layout uyğunsuzluğudur.
 2. **Geometry və baseline kontraktını yekunlaşdır.** Ümumi komponent ölçüsü ilə text baseline bir-birinə qarışmasın.
 3. **Constraints + Measure + Arrange(Rect) modelinə keç.** Padding və alignment-i bundan sonra qur.
-4. **Node ownership qaydasını sabitləşdir.** `shared_ptr`-dan exclusive tree ownership-ə keçidi et.
-5. **Painter API-ni genişləndir və X11 resource lifecycle-ını təmizlə.** Border, background və button üçün bu lazımdır.
-6. **X11-i `Application`-dan çıxar.** Platformadan müstəqil application və event sərhədini qur.
-7. **Text Engine-i refactor et.** Xüsusilə FreeType ownership və Measure/Rasterize təkrarını həll et.
-8. **Input event və hit testing əlavə et.** Sonra `onClick` və Button state-ləri qur.
-9. **Invalidation/cache əlavə et.** UI state dəyişikliklərinin səmərəli render olunmasını təmin et.
-10. **Style və widget-lərə keç.** Border, radius, Button və digər komponentləri artıq sabit sistemlərin üzərində qur.
+4. **Painter API-ni genişləndir və X11 resource lifecycle-ını təmizlə.** Border, background və button üçün bu lazımdır.
+5. **X11-i `Application`-dan çıxar.** Platformadan müstəqil application və event sərhədini qur.
+6. **Text Engine-i refactor et.** Xüsusilə FreeType ownership və Measure/Rasterize təkrarını həll et.
+7. **Input event və hit testing əlavə et.** Sonra `onClick` və Button state-ləri qur.
+8. **Invalidation/cache əlavə et.** UI state dəyişikliklərinin səmərəli render olunmasını təmin et.
+9. **Style və widget-lərə keç.** Border, radius, Button və digər komponentləri artıq sabit sistemlərin üzərində qur.
 
 ## Son prinsip
 
-NovaUI üçün indi əsas məsələ daha çox widget yazmaq deyil; artıq yaranmış təməli ardıcıl kontraktlara çevirməkdir. Mövcud `INodeRenderPort`, `Rect`/`Size`, `Row`/`Column` və FreeType pipeline-ını atmaq lazım deyil. Onları mərhələli şəkildə genişləndir, yalnız real məsuliyyət sərhədlərini ayır və hər mərhələni kiçik testlərlə bağla.
+NovaUI üçün indi əsas məsələ daha çox widget yazmaq deyil; artıq yaranmış təməli ardıcıl kontraktlara çevirməkdir. `unique_ptr` əsaslı node ownership artıq qurulub. Mövcud `INodeRenderPort`, `Rect`/`Size`, `Row`/`Column` və FreeType pipeline-ını atmaq lazım deyil. Onları mərhələli şəkildə genişləndir, yalnız real məsuliyyət sərhədlərini ayır və hər mərhələni kiçik testlərlə bağla.

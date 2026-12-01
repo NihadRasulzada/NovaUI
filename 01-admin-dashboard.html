@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>NovaUI Reference — Dashboard</title>
+    <style>
+      :root {
+        --bg: #f5f7fb;
+        --panel: #fff;
+        --ink: #182230;
+        --muted: #788496;
+        --line: #e8edf3;
+        --blue: #5269e8;
+        --blue2: #eef1ff;
+        --green: #159b72;
+        --red: #d85d68;
+        --shadow: 0 8px 28px #2636530b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.45 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 248px 1fr;
+        min-height: 100vh;
+      }
+      .sidebar {
+        background: #fff;
+        border-right: 1px solid var(--line);
+        padding: 25px 17px;
+        display: flex;
+        flex-direction: column;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 18px;
+        font-weight: 750;
+        padding: 0 10px 34px;
+      }
+      .logo {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #7185ff, #4354ce);
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-weight: 800;
+      }
+      .nav-label {
+        font-size: 10px;
+        letter-spacing: 1.2px;
+        color: #a0a9b7;
+        font-weight: 700;
+        padding: 12px 11px 8px;
+      }
+      .nav a {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 11px;
+        border-radius: 9px;
+        text-decoration: none;
+        color: #687486;
+        margin: 2px 0;
+        font-weight: 550;
+      }
+      .nav a.active,
+      .nav a:hover {
+        background: var(--blue2);
+        color: var(--blue);
+      }
+      .nav-icon {
+        width: 18px;
+        text-align: center;
+        font-size: 16px;
+      }
+      .side-bottom {
+        margin-top: auto;
+        border-top: 1px solid var(--line);
+        padding: 18px 10px 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .main {
+        min-width: 0;
+      }
+      .topbar {
+        height: 76px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 36px;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+      }
+      .crumb {
+        color: var(--muted);
+      }
+      .crumb b {
+        color: var(--ink);
+      }
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .icon-btn {
+        border: 1px solid var(--line);
+        background: #fff;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        color: #687486;
+      }
+      .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #f2d7c8;
+        color: #80533f;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      .content {
+        max-width: 1440px;
+        margin: auto;
+        padding: 34px 36px 50px;
+      }
+      .heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 26px;
+      }
+      .eyebrow {
+        color: var(--blue);
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 1.3px;
+        text-transform: uppercase;
+      }
+      .h1 {
+        font-size: 27px;
+        letter-spacing: -0.7px;
+        font-weight: 750;
+        margin: 5px 0;
+      }
+      .sub {
+        color: var(--muted);
+      }
+      .primary {
+        border: 0;
+        background: var(--blue);
+        color: #fff;
+        padding: 11px 16px;
+        border-radius: 9px;
+        font-weight: 650;
+        box-shadow: 0 4px 10px #5269e833;
+      }
+      .primary:hover {
+        background: #4056d6;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 17px;
+        margin-bottom: 20px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        box-shadow: var(--shadow);
+      }
+      .stat {
+        padding: 19px;
+      }
+      .stat-top {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .stat-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: var(--blue2);
+        display: grid;
+        place-items: center;
+        color: var(--blue);
+        font-size: 17px;
+      }
+      .value {
+        font-size: 25px;
+        font-weight: 750;
+        letter-spacing: -0.7px;
+        margin: 13px 0 5px;
+      }
+      .delta {
+        font-size: 11px;
+        color: var(--green);
+        font-weight: 650;
+      }
+      .delta span {
+        color: var(--muted);
+        font-weight: 450;
+        margin-left: 4px;
+      }
+      .grid-main {
+        display: grid;
+        grid-template-columns: 1.65fr 1fr;
+        gap: 18px;
+        margin-bottom: 19px;
+      }
+      .panel-head {
+        padding: 20px 21px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .panel-title {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .panel-note {
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 3px;
+      }
+      .select {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 10px;
+        color: #697587;
+        background: white;
+        font-size: 12px;
+      }
+      .chart-wrap {
+        padding: 20px 20px 16px;
+      }
+      .chart {
+        height: 190px;
+        width: 100%;
+        display: block;
+      }
+      .chart-labels {
+        display: flex;
+        justify-content: space-between;
+        color: #9aa4b2;
+        font-size: 10px;
+        padding: 8px 4px 0;
+      }
+      .source-list {
+        padding: 17px 21px 20px;
+      }
+      .source {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        margin: 14px 0;
+      }
+      .source-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        background: #f2f4f8;
+        display: grid;
+        place-items: center;
+      }
+      .source-name {
+        flex: 1;
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .source-count {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .bar {
+        height: 5px;
+        background: #eef1f5;
+        border-radius: 10px;
+        margin-top: 6px;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: #7788ef;
+        border-radius: 10px;
+      }
+      .table-card {
+        overflow: hidden;
+      }
+      .table-head {
+        padding: 19px 21px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .search {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 11px;
+        width: 190px;
+        outline: none;
+      }
+      .search:focus,
+      .select:focus {
+        border-color: #8795f3;
+        box-shadow: 0 0 0 3px #5269e81a;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: left;
+      }
+      th {
+        font-size: 10px;
+        color: #9aa4b2;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        font-weight: 650;
+        background: #fafbfd;
+        padding: 12px 21px;
+      }
+      td {
+        padding: 14px 21px;
+        border-top: 1px solid #f0f2f6;
+        font-size: 12px;
+      }
+      tr:hover td {
+        background: #fbfcff;
+      }
+      .person {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 650;
+      }
+      .mini-avatar {
+        width: 29px;
+        height: 29px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 10px;
+        font-weight: 700;
+        background: #e8edff;
+        color: #5367d6;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .pill {
+        display: inline-block;
+        border-radius: 20px;
+        padding: 5px 9px;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .paid {
+        background: #e8f8f1;
+        color: #16825e;
+      }
+      .pending {
+        background: #fff5df;
+        color: #a87616;
+      }
+      .failed {
+        background: #ffedef;
+        color: #c14d59;
+      }
+      .more {
+        border: 0;
+        background: none;
+        color: #8994a3;
+        font-size: 18px;
+      }
+      .toast {
+        position: fixed;
+        right: 25px;
+        bottom: 25px;
+        background: #182230;
+        color: #fff;
+        padding: 13px 17px;
+        border-radius: 10px;
+        box-shadow: var(--shadow);
+        opacity: 0;
+        transform: translateY(10px);
+        transition: 0.2s;
+        pointer-events: none;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      @media (max-width: 1000px) {
+        .stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .grid-main {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          width: 210px;
+        }
+        .app {
+          grid-template-columns: 210px 1fr;
+        }
+      }
+      @media (max-width: 700px) {
+        .app {
+          display: block;
+        }
+        .sidebar {
+          display: none;
+        }
+        .topbar {
+          padding: 0 18px;
+        }
+        .content {
+          padding: 24px 16px;
+        }
+        .heading {
+          align-items: flex-start;
+          gap: 15px;
+          flex-direction: column;
+        }
+        .stats {
+          gap: 10px;
+        }
+        .stat {
+          padding: 14px;
+        }
+        .value {
+          font-size: 21px;
+        }
+        .table-card {
+          overflow: auto;
+        }
+        .table-card table {
+          min-width: 650px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo">N</div>
+          northstar
+        </div>
+        <div class="nav-label">WORKSPACE</div>
+        <nav class="nav">
+          <a class="active" href="#"><span class="nav-icon">▦</span> Overview</a
+          ><a href="#"><span class="nav-icon">◫</span> Analytics</a
+          ><a href="#"><span class="nav-icon">♙</span> Customers</a
+          ><a href="#"><span class="nav-icon">▤</span> Orders</a
+          ><a href="#"><span class="nav-icon">◇</span> Products</a>
+        </nav>
+        <div class="nav-label">PREFERENCES</div>
+        <nav class="nav">
+          <a href="#"><span class="nav-icon">⚙</span> Settings</a
+          ><a href="#"><span class="nav-icon">?</span> Help center</a>
+        </nav>
+        <div class="side-bottom">
+          Workspace plan<br /><b style="color: #344054">Pro · 8 of 10 seats</b>
+          <div class="bar"><i style="width: 80%"></i></div>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <div class="crumb">Workspace / <b>Overview</b></div>
+          <div class="top-actions">
+            <button class="icon-btn" id="notify" aria-label="Notifications">
+              ♧</button
+            ><button class="icon-btn" id="help">?</button>
+            <div class="avatar">JD</div>
+          </div>
+        </header>
+        <div class="content">
+          <div class="heading">
+            <div>
+              <div class="eyebrow">Tuesday, October 24, 2025</div>
+              <div class="h1">Good morning, Jordan 👋</div>
+              <div class="sub">
+                Here's what's happening with your store today.
+              </div>
+            </div>
+            <button class="primary" id="report">＋ Create report</button>
+          </div>
+          <section class="stats">
+            <div class="card stat">
+              <div class="stat-top">
+                <span>Total revenue</span><span class="stat-icon">$</span>
+              </div>
+              <div class="value">$48,294</div>
+              <div class="delta">↗ 12.8% <span>vs last month</span></div>
+            </div>
+            <div class="card stat">
+              <div class="stat-top">
+                <span>Orders</span><span class="stat-icon">▤</span>
+              </div>
+              <div class="value">1,284</div>
+              <div class="delta">↗ 8.2% <span>vs last month</span></div>
+            </div>
+            <div class="card stat">
+              <div class="stat-top">
+                <span>Customers</span><span class="stat-icon">♙</span>
+              </div>
+              <div class="value">8,549</div>
+              <div class="delta">↗ 4.6% <span>vs last month</span></div>
+            </div>
+            <div class="card stat">
+              <div class="stat-top">
+                <span>Conversion rate</span><span class="stat-icon">％</span>
+              </div>
+              <div class="value">3.24%</div>
+              <div class="delta" style="color: #d85d68">
+                ↘ 0.4% <span>vs last month</span>
+              </div>
+            </div>
+          </section>
+          <section class="grid-main">
+            <div class="card">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">Revenue overview</div>
+                  <div class="panel-note">Track your revenue performance</div>
+                </div>
+                <select class="select" id="period">
+                  <option>Last 7 days</option>
+                  <option>Last 30 days</option>
+                  <option>Last 12 months</option>
+                </select>
+              </div>
+              <div class="chart-wrap">
+                <svg
+                  class="chart"
+                  viewBox="0 0 620 190"
+                  preserveAspectRatio="none"
+                >
+                  <defs>
+                    <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+                      <stop
+                        offset="0"
+                        stop-color="#687cf0"
+                        stop-opacity=".22"
+                      />
+                      <stop offset="1" stop-color="#687cf0" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <g stroke="#edf0f5" stroke-dasharray="4 5">
+                    <path d="M0 20H620M0 65H620M0 110H620M0 155H620" />
+                  </g>
+                  <path
+                    d="M0 142 C35 130 42 111 82 119 S140 95 170 105 S220 75 260 91 S320 57 350 76 S410 39 440 57 S490 22 525 43 S580 18 620 25 L620 190 L0 190Z"
+                    fill="url(#fill)"
+                  />
+                  <path
+                    d="M0 142 C35 130 42 111 82 119 S140 95 170 105 S220 75 260 91 S320 57 350 76 S410 39 440 57 S490 22 525 43 S580 18 620 25"
+                    fill="none"
+                    stroke="#6478e9"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  />
+                  <circle
+                    cx="525"
+                    cy="43"
+                    r="5"
+                    fill="#fff"
+                    stroke="#6478e9"
+                    stroke-width="3"
+                  />
+                </svg>
+                <div class="chart-labels">
+                  <span>Oct 18</span><span>Oct 19</span><span>Oct 20</span
+                  ><span>Oct 21</span><span>Oct 22</span><span>Oct 23</span
+                  ><span>Oct 24</span>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">Sales by channel</div>
+                  <div class="panel-note">Where your customers find you</div>
+                </div>
+                <button class="more" id="channelMore">···</button>
+              </div>
+              <div class="source-list">
+                <div class="source">
+                  <div class="source-icon">⌕</div>
+                  <div class="source-name">
+                    Organic search
+                    <div class="bar"><i style="width: 72%"></i></div>
+                  </div>
+                  <div class="source-count">42%</div>
+                </div>
+                <div class="source">
+                  <div class="source-icon">◎</div>
+                  <div class="source-name">
+                    Social media
+                    <div class="bar">
+                      <i style="width: 49%; background: #9a83e8"></i>
+                    </div>
+                  </div>
+                  <div class="source-count">28%</div>
+                </div>
+                <div class="source">
+                  <div class="source-icon">✉</div>
+                  <div class="source-name">
+                    Email
+                    <div class="bar">
+                      <i style="width: 31%; background: #e5ad63"></i>
+                    </div>
+                  </div>
+                  <div class="source-count">18%</div>
+                </div>
+                <div class="source">
+                  <div class="source-icon">↗</div>
+                  <div class="source-name">
+                    Referral
+                    <div class="bar">
+                      <i style="width: 21%; background: #5ab99a"></i>
+                    </div>
+                  </div>
+                  <div class="source-count">12%</div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section class="card table-card">
+            <div class="table-head">
+              <div>
+                <div class="panel-title">Recent orders</div>
+                <div class="panel-note">
+                  A snapshot of your latest transactions
+                </div>
+              </div>
+              <input
+                class="search"
+                id="search"
+                placeholder="⌕  Search orders..."
+              />
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Order</th>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="orders">
+                <tr>
+                  <td>
+                    <div class="person">
+                      <span class="mini-avatar">AM</span>Alex Morgan
+                    </div>
+                  </td>
+                  <td class="muted">#ORD-2391</td>
+                  <td class="muted">Oct 24, 2025</td>
+                  <td><b>$248.00</b></td>
+                  <td><span class="pill paid">Paid</span></td>
+                  <td><button class="more rowmore">···</button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="person">
+                      <span
+                        class="mini-avatar"
+                        style="background: #fcebdc; color: #9b693c"
+                        >SL</span
+                      >Sarah Lee
+                    </div>
+                  </td>
+                  <td class="muted">#ORD-2390</td>
+                  <td class="muted">Oct 24, 2025</td>
+                  <td><b>$129.50</b></td>
+                  <td><span class="pill pending">Pending</span></td>
+                  <td><button class="more rowmore">···</button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="person">
+                      <span
+                        class="mini-avatar"
+                        style="background: #e2f4ed; color: #268064"
+                        >JW</span
+                      >James Wilson
+                    </div>
+                  </td>
+                  <td class="muted">#ORD-2389</td>
+                  <td class="muted">Oct 23, 2025</td>
+                  <td><b>$560.00</b></td>
+                  <td><span class="pill paid">Paid</span></td>
+                  <td><button class="more rowmore">···</button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="person">
+                      <span
+                        class="mini-avatar"
+                        style="background: #f4e8fa; color: #8956a5"
+                        >EB</span
+                      >Emily Brown
+                    </div>
+                  </td>
+                  <td class="muted">#ORD-2388</td>
+                  <td class="muted">Oct 23, 2025</td>
+                  <td><b>$84.00</b></td>
+                  <td><span class="pill failed">Failed</span></td>
+                  <td><button class="more rowmore">···</button></td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="person">
+                      <span class="mini-avatar">DW</span>David White
+                    </div>
+                  </td>
+                  <td class="muted">#ORD-2387</td>
+                  <td class="muted">Oct 22, 2025</td>
+                  <td><b>$315.00</b></td>
+                  <td><span class="pill paid">Paid</span></td>
+                  <td><button class="more rowmore">···</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+      const toast = document.querySelector("#toast");
+      let timer;
+      function showToast(s) {
+        toast.textContent = s;
+        toast.classList.add("show");
+        clearTimeout(timer);
+        timer = setTimeout(() => toast.classList.remove("show"), 2300);
+      }
+      document.querySelector("#report").onclick = () =>
+        showToast("Your report is being prepared.");
+      document.querySelector("#notify").onclick = () =>
+        showToast("You are all caught up!");
+      document.querySelector("#help").onclick = () =>
+        showToast("Help center opened (demo).");
+      document.querySelector("#channelMore").onclick = () =>
+        showToast("Channel options: Export · View details");
+      document.querySelector("#period").onchange = (e) =>
+        showToast("Chart period: " + e.target.value);
+      document.querySelector("#search").addEventListener("input", (e) => {
+        const q = e.target.value.toLowerCase();
+        document
+          .querySelectorAll("#orders tr")
+          .forEach(
+            (r) => (r.hidden = !r.textContent.toLowerCase().includes(q)),
+          );
+      });
+      document
+        .querySelectorAll(".rowmore")
+        .forEach(
+          (b) =>
+            (b.onclick = () =>
+              showToast("Order actions: View · Edit · Refund")),
+        );
+      document.querySelectorAll(".nav a").forEach(
+        (a) =>
+          (a.onclick = (e) => {
+            e.preventDefault();
+            document
+              .querySelectorAll(".nav a")
+              .forEach((x) => x.classList.remove("active"));
+            a.classList.add("active");
+            showToast(a.textContent.trim() + " selected");
+          }),
+      );
+    </script>
+  </body>
+</html>
+
