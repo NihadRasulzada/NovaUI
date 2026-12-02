@@ -1,4 +1,4 @@
-#include "novaui/Column.hpp"
+#include "novaui/nodes/Column.hpp"
 
 #include <algorithm>
 #include <stdexcept>

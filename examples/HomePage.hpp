@@ -1,8 +1,8 @@
 #pragma once
 
-#include "novaui/Column.hpp"
-#include "novaui/Row.hpp"
 #include "novaui/TextBuilder.hpp"
+#include "novaui/nodes/Column.hpp"
+#include "novaui/nodes/Row.hpp"
 
 #include <memory>
 

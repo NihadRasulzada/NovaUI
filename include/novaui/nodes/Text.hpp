@@ -1,10 +1,10 @@
 #pragma once
 
-#include "FontManager.hpp"
-#include "FontManagerData.hpp"
-#include "INodeRenderPort.hpp"
-#include "Node.hpp"
-#include "NodeData.hpp"
+#include "../FontManager.hpp"
+#include "../FontManagerData.hpp"
+#include "../INodeRenderPort.hpp"
+#include "../Node.hpp"
+#include "../NodeData.hpp"
 #include <string>
 
 namespace NovaUI {

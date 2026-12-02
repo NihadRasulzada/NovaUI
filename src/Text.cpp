@@ -1,4 +1,4 @@
-#include "novaui/Text.hpp"
+#include "novaui/nodes/Text.hpp"
 
 namespace NovaUI {
 

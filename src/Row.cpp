@@ -1,4 +1,4 @@
-#include "novaui/Row.hpp"
+#include "novaui/nodes/Row.hpp"
 
 #include <algorithm>
 #include <cstddef>

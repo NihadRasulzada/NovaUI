@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Node.hpp"
-#include "Text.hpp"
+#include "nodes/Text.hpp"
 #include <memory>
 #include <stdexcept>
 #include <string>
