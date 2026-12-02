@@ -2,9 +2,11 @@
 
 #include "Node.hpp"
 #include "nodes/Text.hpp"
+#include "style/BorderStyle.hpp"
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
 namespace NovaUI {
 class TextBuilder {
 public:
@@ -38,10 +40,27 @@ public:
     return std::move(*this);
   }
 
+  TextBuilder &&SetBorder(const int width, const std::string hex) {
+    if (hex.size() != 7 || hex[0] != '#') {
+      throw std::invalid_argument("Invalid HEX color format");
+    }
+
+    unsigned int value = std::stoul(hex.substr(1), nullptr, 16);
+
+    m_borderStyle.color.r = (value >> 16) & 0xFF;
+    m_borderStyle.color.g = (value >> 8) & 0xFF;
+    m_borderStyle.color.b = value & 0xFF;
+
+    m_borderStyle.width = width;
+
+    return std::move(*this);
+  }
+
   std::unique_ptr<Node> Build() && {
     auto node = std::make_unique<TextNode>(std::move(m_text));
     node->SetForegroundColor(m_foregroundColor);
     node->SetBackgroundColor(m_backgroundColor);
+    node->SetBorder(m_borderStyle);
     return node;
   }
 
@@ -49,6 +68,7 @@ private:
   std::string m_text;
   Color m_foregroundColor{0, 0, 0};
   Color m_backgroundColor{255, 255, 255};
+  BorderStyle m_borderStyle{};
 };
 
 inline TextBuilder Text(std::string text) {

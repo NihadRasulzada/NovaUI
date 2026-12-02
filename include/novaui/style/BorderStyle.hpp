@@ -1,10 +1,12 @@
 #pragma once
 
+#include "../FontManagerData.hpp"
+
 namespace NovaUI {
 struct BorderStyle {
-  // Edges width;
+  int width;
   // BorderType style;
-  // Color color;
+  Color color{0, 0, 0};
   // CornerRadius radius;
 };
 } // namespace NovaUI

@@ -5,6 +5,7 @@
 #include "../INodeRenderPort.hpp"
 #include "../Node.hpp"
 #include "../NodeData.hpp"
+#include "../style/BorderStyle.hpp"
 #include <string>
 
 namespace NovaUI {
@@ -22,6 +23,10 @@ public:
     m_backgroundColor = color;
     return *this;
   }
+  TextNode &SetBorder(BorderStyle border) {
+    m_borderStyle = border;
+    return *this;
+  }
 
 private:
   std::string font = "Roboto";
@@ -30,6 +35,7 @@ private:
   FontManager m_manager;
   Color m_foregroundColor;
   Color m_backgroundColor;
+  BorderStyle m_borderStyle;
 };
 
 } // namespace NovaUI
