@@ -9,6 +9,7 @@ namespace NovaUI {
 
 RowNode::RowNode(std::vector<std::unique_ptr<Node>> children, int gap)
     : gap(gap) {
+
   m_children.reserve(children.size());
 
   for (auto &child : children) {
@@ -37,7 +38,13 @@ LayoutMetrics RowNode::Layout() {
     result.descent = std::max(result.descent, child.second.descent);
   }
 
+  // Include gaps in total width.
+  if (!m_children.empty()) {
+    result.width += gap * static_cast<int>(m_children.size() - 1);
+  }
+
   result.height = result.ascent + result.descent;
+
   return result;
 }
 

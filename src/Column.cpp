@@ -8,6 +8,7 @@ namespace NovaUI {
 
 ColumnNode::ColumnNode(std::vector<std::unique_ptr<Node>> children, int gap)
     : gap(gap) {
+
   m_children.reserve(children.size());
 
   for (auto &child : children) {
@@ -39,7 +40,10 @@ LayoutMetrics ColumnNode::Layout() {
     result.height += child.second.height;
   }
 
-  // Column-un baseline-ı ilk uşağın baseline-ıdır.
+  // Include gaps in total height.
+  result.height += gap * static_cast<int>(m_children.size() - 1);
+
+  // Column baseline is the first child's baseline.
   result.ascent = m_children.front().second.ascent;
   result.descent = result.height - result.ascent;
 
@@ -63,4 +67,5 @@ void ColumnNode::Arrange(int x, int baselineY) {
     childTop += metrics.height + gap;
   }
 }
+
 } // namespace NovaUI

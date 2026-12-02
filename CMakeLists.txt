@@ -21,6 +21,7 @@ add_library(NovaUI
     src/FontManager.cpp
     src/X11NodeRenderAdapter.cpp
     src/BorderManager.cpp
+    src/Button.cpp
 )
 
 target_include_directories(NovaUI PUBLIC
