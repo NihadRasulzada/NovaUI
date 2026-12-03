@@ -1,6 +1,7 @@
 #include "novaui/nodes/Text.hpp"
+
 #include "novaui/BorderManager.hpp"
-#include <iostream>
+#include "novaui/PaddingManager.hpp"
 
 namespace NovaUI {
 
@@ -10,28 +11,29 @@ TextNode::TextNode(std::string text)
 void TextNode::Render(INodeRenderPort &renderer) {
   m_manager.SetForegroundColor(m_foregroundColor);
   m_manager.SetBackgroundColor(m_backgroundColor);
+
+  // 1. Text content rasterization.
   RasterizedCanvas canvas = m_manager.Rasterize();
+
+  // 2. Padding tətbiqi.
+  PaddingManager paddingManager(std::move(canvas), GetPadding(),
+                                m_backgroundColor);
+
+  canvas = paddingManager.Rasterize();
+
+  // 3. Border tətbiqi.
   BorderManager borderManager(canvas, m_borderStyle);
+
   canvas = borderManager.Rasterize();
+
+  // 4. Final canvas render.
   renderer.DrawText(m_x, m_y, canvas);
 }
 
 LayoutMetrics TextNode::Layout() {
-  LayoutMetrics metrics = m_manager.Measure();
+  const LayoutMetrics content = m_manager.Measure();
 
-  const int borderWidth = m_borderStyle.width;
-
-  if (borderWidth <= 0) {
-    return metrics;
-  }
-
-  metrics.width += borderWidth * 2;
-  metrics.height += borderWidth * 2;
-
-  metrics.ascent += borderWidth;
-  metrics.descent += borderWidth;
-
-  return metrics;
+  return ApplyBoxModel(content, m_borderStyle.width);
 }
 
 } // namespace NovaUI

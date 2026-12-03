@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Node.hpp"
-#include "nodes/Button.hpp"
-#include "style/BorderStyle.hpp"
+#include "../../Node.hpp"
+#include "../../style/BorderStyle.hpp"
+#include "../Button.hpp"
 
 #include <memory>
 #include <stdexcept>
@@ -35,12 +35,31 @@ public:
     return std::move(*this);
   }
 
+  ButtonBuilder &&SetPadding(int padding) {
+    if (padding < 0)
+      throw std::invalid_argument("Padding cannot be negative.");
+
+    m_padding = padding;
+    return std::move(*this);
+  }
+
+  ButtonBuilder &&SetMargin(int margin) {
+    if (margin < 0)
+      throw std::invalid_argument("Margin cannot be negative.");
+
+    m_margin = margin;
+    return std::move(*this);
+  }
+
   std::unique_ptr<Node> Build() && {
     auto node = std::make_unique<ButtonNode>(std::move(m_text));
 
     node->SetForegroundColor(m_foregroundColor);
     node->SetBackgroundColor(m_backgroundColor);
     node->SetBorder(m_borderStyle);
+
+    node->SetPadding(m_padding);
+    node->SetMargin(m_margin);
 
     return node;
   }
@@ -68,6 +87,9 @@ private:
   Color m_backgroundColor{37, 99, 235};
 
   BorderStyle m_borderStyle{};
+
+  int m_padding = 0;
+  int m_margin = 0;
 };
 
 inline ButtonBuilder Button(std::string text) {

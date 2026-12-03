@@ -1,5 +1,7 @@
 #include "novaui/nodes/Button.hpp"
+
 #include "novaui/BorderManager.hpp"
+#include "novaui/PaddingManager.hpp"
 
 #include <stdexcept>
 #include <utility>
@@ -13,30 +15,28 @@ void ButtonNode::Render(INodeRenderPort &renderer) {
   m_manager.SetForegroundColor(m_foregroundColor);
   m_manager.SetBackgroundColor(m_backgroundColor);
 
+  // 1. Content.
   RasterizedCanvas canvas = m_manager.Rasterize();
 
+  // 2. Padding.
+  PaddingManager paddingManager(std::move(canvas), GetPadding(),
+                                m_backgroundColor);
+
+  canvas = paddingManager.Rasterize();
+
+  // 3. Border.
   BorderManager borderManager(canvas, m_borderStyle);
+
   canvas = borderManager.Rasterize();
 
+  // 4. Render.
   renderer.DrawText(m_x, m_y, canvas);
 }
 
 LayoutMetrics ButtonNode::Layout() {
-  LayoutMetrics metrics = m_manager.Measure();
+  const LayoutMetrics content = m_manager.Measure();
 
-  const int borderWidth = m_borderStyle.width;
-
-  if (borderWidth <= 0) {
-    return metrics;
-  }
-
-  metrics.width += borderWidth * 2;
-  metrics.height += borderWidth * 2;
-
-  metrics.ascent += borderWidth;
-  metrics.descent += borderWidth;
-
-  return metrics;
+  return ApplyBoxModel(content, m_borderStyle.width);
 }
 
 ButtonNode &ButtonNode::SetForegroundColor(Color color) {
@@ -50,9 +50,8 @@ ButtonNode &ButtonNode::SetBackgroundColor(Color color) {
 }
 
 ButtonNode &ButtonNode::SetBorder(BorderStyle border) {
-  if (border.width < 0) {
+  if (border.width < 0)
     throw std::invalid_argument("Border width cannot be negative.");
-  }
 
   m_borderStyle = border;
   return *this;

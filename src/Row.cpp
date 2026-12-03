@@ -34,33 +34,35 @@ LayoutMetrics RowNode::Layout() {
     child.second = child.first->Layout();
 
     result.width += child.second.width;
+
     result.ascent = std::max(result.ascent, child.second.ascent);
+
     result.descent = std::max(result.descent, child.second.descent);
   }
 
-  // Include gaps in total width.
   if (!m_children.empty()) {
     result.width += gap * static_cast<int>(m_children.size() - 1);
   }
 
   result.height = result.ascent + result.descent;
 
-  return result;
+  return ApplyBoxModel(result);
 }
 
 void RowNode::Arrange(int x, int baselineY) {
   Node::Arrange(x, baselineY);
 
+  int childX = m_x + GetPadding();
+
   for (size_t i = 0; i < m_children.size(); ++i) {
     auto &[child, size] = m_children[i];
 
-    child->Arrange(x, baselineY);
+    child->Arrange(childX, baselineY);
 
-    x += size.width;
+    childX += size.width;
 
-    if (i + 1 < m_children.size()) {
-      x += gap;
-    }
+    if (i + 1 < m_children.size())
+      childX += gap;
   }
 }
 

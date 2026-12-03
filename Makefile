@@ -151,6 +151,9 @@ rerun:
 	$(MAKE) clean
 	$(MAKE) run
 
+cloc:
+	cloc . --exclude-dir=.git,build,third_party --exclude-lang=Markdown,Text,HTML
+
 # ============================================================
 # Help
 # ============================================================

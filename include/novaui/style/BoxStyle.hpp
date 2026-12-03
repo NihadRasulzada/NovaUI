@@ -3,15 +3,7 @@
 namespace NovaUI {
 
 struct BoxStyle {
-  // Size width;
-  // Size height;
-  // Size minWidth;
-  // Size maxWidth;
-  // Size minHeight;
-  // Size maxHeight;
-  // Edges margin;
-  // Edges padding;
-  // BoxSizing boxSizing;
-  // Overflow overflow;
+  int padding = 0;
+  int margin = 0;
 };
 } // namespace NovaUI

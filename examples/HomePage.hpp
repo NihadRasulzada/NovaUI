@@ -1,111 +1,208 @@
-
-
 #pragma once
 
-#include "novaui/ButtonBuilder.hpp"
-#include "novaui/TextBuilder.hpp"
 #include "novaui/nodes/Column.hpp"
 #include "novaui/nodes/Row.hpp"
+#include "novaui/nodes/builder/ButtonBuilder.hpp"
+#include "novaui/nodes/builder/TextBuilder.hpp"
+
+#include <memory>
+#include <string>
+#include <utility>
 
 using namespace NovaUI;
 
-inline std::unique_ptr<Node> HomePage() {
-  return Column(
-      24,
+// --------------------------------------------------
+// Reusable components
+// --------------------------------------------------
 
-      // Header
-      Row(30,
+inline std::unique_ptr<Node> NavItem(std::string text) {
+  return Text(std::move(text)).SetColor("#64748B").Build();
+}
+
+inline std::unique_ptr<Node> PrimaryButton(std::string text) {
+  return Button(std::move(text))
+      .SetColor("#FFFFFF")
+      .SetBackgroundColor("#4F46E5")
+      .SetPadding(12)
+      .SetBorder(1, "#4F46E5")
+      .Build();
+}
+
+inline std::unique_ptr<Node> SecondaryButton(std::string text) {
+  return Button(std::move(text))
+      .SetColor("#334155")
+      .SetBackgroundColor("#F1F5F9")
+      .SetPadding(12)
+      .SetBorder(1, "#E2E8F0")
+      .Build();
+}
+
+inline std::unique_ptr<Node> Feature(std::string number, std::string title,
+                                     std::string description) {
+  return Column(12,
+
+                Text(std::move(number)).SetColor("#6366F1").Build(),
+
+                Text(std::move(title)).SetColor("#0F172A").Build(),
+
+                Text(std::move(description)).SetColor("#64748B").Build());
+}
+
+inline std::unique_ptr<Node> Stat(std::string value, std::string label) {
+  return Column(8,
+
+                Text(std::move(value)).SetColor("#0F172A").Build(),
+
+                Text(std::move(label)).SetColor("#94A3B8").Build());
+}
+
+// --------------------------------------------------
+// Homepage
+// --------------------------------------------------
+
+inline std::unique_ptr<Node> HomePage() {
+
+  // Navigation
+  auto navigation =
+      Row(32,
 
           Text("NOVA")
               .SetColor("#FFFFFF")
-              .SetBackgroundColor("#171717")
+              .SetBackgroundColor("#111827")
+              .SetPadding(10)
               .Build(),
 
-          Text("Home").SetColor("#A3A3A3").Build(),
+          NavItem("Home"), NavItem("Components"), NavItem("Documentation"),
+          NavItem("Architecture"),
 
-          Text("Components").SetColor("#A3A3A3").Build(),
+          SecondaryButton("GitHub"), PrimaryButton("Get Started"));
 
-          Text("Documentation").SetColor("#A3A3A3").Build(),
+  // Hero
+  auto hero =
+      Column(16,
 
-          Button("Get Started")
-              .SetColor("#FFFFFF")
-              .SetBackgroundColor("#6366F1")
-              .Build()),
+             Text("NATIVE C++ UI FRAMEWORK").SetColor("#6366F1").Build(),
 
-      // Hero section
-      Column(12,
-
-             Text("BUILD SOMETHING BEAUTIFUL").SetColor("#818CF8").Build(),
-
-             Text("Native UI.\nUnlimited Possibilities.")
-                 .SetColor("#F8FAFC")
+             Text("Build native interfaces.\n"
+                  "Own every pixel.")
+                 .SetColor("#0F172A")
                  .Build(),
 
-             Text("A lightweight C++ UI library designed for developers "
-                  "who want complete control over their interfaces.")
-                 .SetColor("#94A3B8")
+             Text("A lightweight C++ UI library designed for developers\n"
+                  "who want complete control over their interfaces.\n"
+                  "No browser engine. No unnecessary dependencies.")
+                 .SetColor("#64748B")
                  .Build(),
 
-             Row(12,
+             Row(16,
 
-                 Button("Explore Components")
-                     .SetColor("#FFFFFF")
-                     .SetBackgroundColor("#6366F1")
-                     .Build(),
+                 PrimaryButton("Explore Components"),
+                 SecondaryButton("Read Documentation")));
 
-                 Button("View Documentation")
-                     .SetColor("#E2E8F0")
-                     .SetBackgroundColor("#262626")
-                     .SetBorder(1, "#404040")
-                     .Build())),
+  // Statistics
+  auto statistics =
+      Row(80,
 
-      // Statistics
-      Row(40,
+          Stat("100%", "Native C++"), Stat("X11", "Linux Native"),
+          Stat("FreeType", "Font Rendering"), Stat("Minimal", "Dependencies"));
 
-          Column(6, Text("100%").SetColor("#FFFFFF").Build(),
+  // Section heading
+  auto featureHeading =
+      Column(10,
 
-                 Text("Native C++").SetColor("#737373").Build()),
+             Text("WHY NOVAUI?").SetColor("#6366F1").Build(),
 
-          Column(6, Text("X11").SetColor("#FFFFFF").Build(),
+             Text("Everything you need.\nNothing you don't.")
+                 .SetColor("#0F172A")
+                 .Build(),
 
-                 Text("Linux Native").SetColor("#737373").Build()),
+             Text("A simple architecture with complete control "
+                  "over the rendering pipeline.")
+                 .SetColor("#64748B")
+                 .Build());
 
-          Column(6, Text("FreeType").SetColor("#FFFFFF").Build(),
+  // Features
+  auto features = Row(48,
 
-                 Text("Font Rendering").SetColor("#737373").Build())),
+                      Feature("01 / PERFORMANCE", "Lightweight",
+                              "Native C++ architecture.\n"
+                              "Designed for low CPU and\n"
+                              "memory consumption."),
 
-      // Features
-      Column(
-          16,
+                      Feature("02 / ARCHITECTURE", "Modular",
+                              "Independent UI components.\n"
+                              "Clear responsibilities and\n"
+                              "maintainable code."),
 
-          Text("Why NovaUI?").SetColor("#FFFFFF").Build(),
+                      Feature("03 / RENDERING", "Pixel Control",
+                              "Custom rendering pipeline.\n"
+                              "Control every pixel of your\n"
+                              "interface."));
 
-          Row(20,
+  // Code example
+  auto codeExample = Text("auto page = Column(24,\n"
+                          "    Text(\"Hello NovaUI\")\n"
+                          "        .SetColor(\"#0F172A\")\n"
+                          "        .Build(),\n"
+                          "\n"
+                          "    Button(\"Get Started\")\n"
+                          "        .SetPadding(12)\n"
+                          "        .Build()\n"
+                          ");")
+                         .SetColor("#E2E8F0")
+                         .SetBackgroundColor("#111827")
+                         .SetPadding(20)
+                         .SetBorder(1, "#334155")
+                         .Build();
 
-              Column(8, Text("01 / PERFORMANCE").SetColor("#818CF8").Build(),
+  auto codeSection = Row(
+      48,
 
-                     Text("Lightweight").SetColor("#FFFFFF").Build(),
+      Column(14,
 
-                     Text("Built with native C++ and minimal dependencies.")
-                         .SetColor("#A3A3A3")
-                         .Build()),
+             Text("DEVELOPER EXPERIENCE").SetColor("#6366F1").Build(),
 
-              Column(8, Text("02 / ARCHITECTURE").SetColor("#818CF8").Build(),
+             Text("Simple API.\nPowerful control.").SetColor("#0F172A").Build(),
 
-                     Text("Modular").SetColor("#FFFFFF").Build(),
+             Text("Build interfaces using expressive C++ APIs.\n"
+                  "Compose components with Row and Column.\n"
+                  "Customize every element with builders.")
+                 .SetColor("#64748B")
+                 .Build(),
 
-                     Text("A clean component-based architecture.")
-                         .SetColor("#A3A3A3")
-                         .Build()),
+             PrimaryButton("Start Building")),
 
-              Column(8, Text("03 / RENDERING").SetColor("#818CF8").Build(),
+      std::move(codeExample));
 
-                     Text("Custom Rendering").SetColor("#FFFFFF").Build(),
+  // Final call to action
+  auto callToAction =
+      Column(14,
 
-                     Text("Control every pixel of your interface.")
-                         .SetColor("#A3A3A3")
-                         .Build()))),
+             Text("YOUR INTERFACE. YOUR RULES.").SetColor("#6366F1").Build(),
 
-      // Footer
-      Text("NOVAUI  /  BUILT FOR DEVELOPERS").SetColor("#525252").Build());
+             Text("Create something remarkable.").SetColor("#0F172A").Build(),
+
+             Text("Start building lightweight native interfaces "
+                  "with NovaUI.")
+                 .SetColor("#64748B")
+                 .Build(),
+
+             PrimaryButton("Explore NovaUI"));
+
+  // Footer
+  auto footer = Text("NOVAUI  /  BUILT WITH C++  /  LINUX NATIVE")
+                    .SetColor("#94A3B8")
+                    .Build();
+
+  // Page composition
+  auto page = Column(48,
+
+                     std::move(navigation), std::move(hero),
+                     std::move(statistics), std::move(featureHeading),
+                     std::move(features), std::move(codeSection),
+                     std::move(callToAction), std::move(footer));
+
+  page->SetPadding(48);
+
+  return page;
 }

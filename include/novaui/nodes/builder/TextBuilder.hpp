@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Node.hpp"
-#include "nodes/Text.hpp"
-#include "style/BorderStyle.hpp"
+#include "../../Node.hpp"
+#include "../../style/BorderStyle.hpp"
+#include "../Text.hpp"
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -56,11 +56,23 @@ public:
     return std::move(*this);
   }
 
+  TextBuilder &&SetMargin(int margin) {
+    m_margin = margin;
+    return std::move(*this);
+  }
+
+  TextBuilder &&SetPadding(int padding) {
+    m_padding = padding;
+    return std::move(*this);
+  }
+
   std::unique_ptr<Node> Build() && {
     auto node = std::make_unique<TextNode>(std::move(m_text));
     node->SetForegroundColor(m_foregroundColor);
     node->SetBackgroundColor(m_backgroundColor);
     node->SetBorder(m_borderStyle);
+    node->SetMargin(m_margin);
+    node->SetPadding(m_padding);
     return node;
   }
 
@@ -69,6 +81,8 @@ private:
   Color m_foregroundColor{0, 0, 0};
   Color m_backgroundColor{255, 255, 255};
   BorderStyle m_borderStyle{};
+  int m_padding = 0;
+  int m_margin = 0;
 };
 
 inline TextBuilder Text(std::string text) {

@@ -24,6 +24,9 @@ public:
     return *this;
   }
   TextNode &SetBorder(BorderStyle border) {
+    if (border.width < 0)
+      throw std::invalid_argument("Border width cannot be negative.");
+
     m_borderStyle = border;
     return *this;
   }
