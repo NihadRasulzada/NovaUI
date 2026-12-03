@@ -1,0 +1,322 @@
+Bu halda NovaUI-ni sadəcə `FontResourceManager` ilə məhdudlaşdırmayaq. Məncə, layihəyə bütöv şəkildə **Dependency Injection (DI) arxitekturası** tətbiq etmək lazımdır.
+
+Sənin layihənin hazırkı vəziyyətinə baxanda bunu üçüncü tərəf DI kitabxanası olmadan, C++-ın öz imkanları ilə qurmağı tövsiyə edirəm.
+
+Əsas prinsip: **obyektlər öz asılılıqlarını yaratmamalıdırlar. Onlara lazım olan asılılıqlar kənardan verilməlidir.**
+
+## **1. Hazırkı arxitekturada problemlər**
+
+Kodunda bir neçə DI problemi var.
+
+**Problem 1 – FontManager öz asılılıqlarını yaradır.**
+
+```
+FontManager::FontManager(
+    std::string text,
+    std::string font,
+    unsigned int font_size
+) {
+    FT_Init_FreeType(&m_library);
+    FT_New_Face(m_library, font_path.c_str(), 0, &m_face);
+}
+```
+
+Burada `FontManager` həm font idarəçiliyini həyata keçirir, həm də FreeType resurslarını özü yaradır.&#x20;
+
+Pasted text(20261202-231816).txt
+
+
+
+**Problem 2 – Node-lar konkret implementasiyadan asılıdır.**
+
+```
+class TextNode final : public Node {
+private:
+    FontManager m_manager;
+};
+```
+
+Eyni vəziyyət `ButtonNode` üçün də mövcuddur.&#x20;
+
+Pasted text(20261202-231816).txt
+
+Pasted text(20261202-231816).txt
+
+
+
+**Problem 3 – Application özü infrastrukturu yaradır.**
+
+```
+Application::Application()
+    : m_display(XOpenDisplay(nullptr)) {
+}
+```
+
+Bu, X11 implementasiyasını birbaşa `Application`-a bağlayır.&#x20;
+
+Pasted text(20261202-231816).txt
+
+
+
+Bunları mərhələli şəkildə düzəldəcəyik.
+
+## **2. Təklif etdiyim DI arxitekturası**
+
+**Composition Root**
+
+main.cpp — bütün dependency-lərin yaradıldığı yer
+
+**Application**
+
+Dependency-ləri qəbul edir və ApplicationContext yaradır.
+
+**IFontService**
+
+Abstraction
+
+**INodeRenderPort**
+
+Abstraction
+
+**FreeTypeFontService**
+
+Implementation
+
+**X11NodeRenderAdapter**
+
+Implementation
+
+**ApplicationContext**
+
+UI elementlərinin istifadə edə biləcəyi application-scoped dependency-lər.
+
+**UI Components**
+
+**TextNode**
+
+**ButtonNode**
+
+**ColumnNode**
+
+Yalnız ehtiyac duyduqları dependency-ləri qəbul edirlər.
+
+## **3. Hansı komponentlər DI istifadə etməlidir?**
+
+| Komponent   | Dependency         | Injection növü     |
+| ----------- | ------------------ | ------------------ |
+| Application | IFontService       | Constructor        |
+| TextNode    | IFontService       | Constructor        |
+| ButtonNode  | IFontService       | Constructor        |
+| FontService | FreeType resources | Internal ownership |
+| Node        | INodeRenderPort    | Method injection   |
+| ColumnNode  | Node children      | Constructor        |
+| RowNode     | Node children      | Constructor        |
+
+Burada vacib bir məqam var: `Node::Render(INodeRenderPort& renderer)` artıq method injection nümunəsidir. Onu saxlamaq lazımdır.&#x20;
+
+Pasted text(20261202-231816).txt
+
+
+
+Hər komponentə dependency əlavə etmək lazım deyil. Məsələn, `ColumnNode` font sistemi ilə əlaqəli deyilsə, ona `IFontService` ötürmək düzgün olmaz.
+
+## **4. Layihənin təklif etdiyim folder strukturu**
+
+```
+NovaUI/
+│
+├── include/
+│   └── novaui/
+│       │
+│       ├── Application.hpp
+│       ├── ApplicationContext.hpp
+│       │
+│       ├── core/
+│       │   ├── Node.hpp
+│       │   ├── NodeData.hpp
+│       │   └── Rect.hpp
+│       │
+│       ├── di/
+│       │   └── ServiceCollection.hpp
+│       │
+│       ├── abstractions/
+│       │   ├── IFontService.hpp
+│       │   └── INodeRenderPort.hpp
+│       │
+│       ├── services/
+│       │   └── FreeTypeFontService.hpp
+│       │
+│       ├── rendering/
+│       │   └── X11NodeRenderAdapter.hpp
+│       │
+│       ├── nodes/
+│       │   ├── Text.hpp
+│       │   ├── Button.hpp
+│       │   ├── Column.hpp
+│       │   └── Row.hpp
+│       │
+│       ├── builders/
+│       │   ├── TextBuilder.hpp
+│       │   └── ButtonBuilder.hpp
+│       │
+│       └── style/
+│           ├── Style.hpp
+│           ├── BorderStyle.hpp
+│           └── LayoutStyle.hpp
+│
+├── src/
+│   ├── Application.cpp
+│   ├── services/
+│   │   └── FreeTypeFontService.cpp
+│   ├── rendering/
+│   │   └── X11NodeRenderAdapter.cpp
+│   └── nodes/
+│       ├── Text.cpp
+│       ├── Button.cpp
+│       ├── Column.cpp
+│       └── Row.cpp
+│
+├── examples/
+│   ├── main.cpp
+│   └── HomePage.hpp
+│
+├── assets/
+│   └── fonts/
+│
+└── CMakeLists.txt
+```
+
+`ServiceCollection.hpp` məcburi deyil. Əgər sonradan daha çox service yaranarsa, manual DI registration üçün istifadə edə bilərik.
+
+## **5. DI necə işləyəcək?**
+
+Məsələn, əvvəlcə font abstraction yaradırıq:
+
+```
+class IFontService {
+public:
+    virtual ~IFontService() = default;
+
+    virtual RasterizedCanvas Rasterize(
+        const std::string& text,
+        const TextOptions& options
+    ) = 0;
+
+    virtual LayoutMetrics Measure(
+        const std::string& text,
+        const TextOptions& options
+    ) = 0;
+};
+```
+
+FreeType implementasiyası:
+
+```
+class FreeTypeFontService final : public IFontService {
+public:
+    RasterizedCanvas Rasterize(
+        const std::string& text,
+        const TextOptions& options
+    ) override;
+
+    LayoutMetrics Measure(
+        const std::string& text,
+        const TextOptions& options
+    ) override;
+
+private:
+    FT_Library m_library{};
+    // Font cache
+};
+```
+
+Artıq `TextNode` konkret `FontManager`-dən yox, abstraction-dan asılı olacaq:
+
+```
+class TextNode final : public Node {
+public:
+    TextNode(
+        std::string text,
+        IFontService& fontService
+    );
+
+private:
+    std::string m_text;
+    IFontService& m_fontService;
+};
+```
+
+Beləliklə, gələcəkdə FreeType əvəzinə başqa font rendering sistemi gətirsən, `TextNode` kodunu dəyişməyə ehtiyac qalmayacaq.
+
+## **6. ApplicationContext**
+
+Bütün application səviyyəli dependency-lərin ötürülməsi üçün:
+
+```
+#pragma once
+
+#include "abstractions/IFontService.hpp"
+
+namespace NovaUI {
+
+struct ApplicationContext {
+    IFontService& fonts;
+};
+
+}
+```
+
+Application isə dependency-ni constructor vasitəsilə qəbul edə bilər:
+
+```
+class Application {
+public:
+    explicit Application(
+        std::unique_ptr<IFontService> fontService
+    );
+
+private:
+    std::unique_ptr<IFontService> m_fontService;
+    std::unique_ptr<Node> m_root;
+};
+```
+
+Burada vacib detal: `m_fontService` üzvünü `m_root`-dan əvvəl elan etmək lazımdır. Beləliklə, destruction zamanı əvvəlcə Node-lar, sonra font service silinəcək.
+
+Root factory də context qəbul edəcək:
+
+```
+using RootFactory =
+    std::function<std::unique_ptr<Node>(ApplicationContext&)>;
+```
+
+## **7. Məncə, tətbiqetmə ardıcıllığı belə olmalıdır**
+
+1. **DI Foundation**
+
+   ApplicationContext, constructor injection və composition root.
+
+   İlk mərhələ
+2. **Font Service**
+
+   FontManager-in FreeType-dən ayrılması, IFontService və FreeTypeFontService.
+3. **Builder Injection**
+
+   TextBuilder və ButtonBuilder-in dependency qəbul etməsi.
+4. **Rendering Injection**
+
+   X11 rendering implementasiyasının Application-dan ayrılması.
+5. **Service Registration**
+
+   ServiceCollection və lifetime idarəçiliyi, real ehtiyac yaranarsa.
+6. **Testing**
+
+   FakeFontService və FakeRenderPort ilə Node testləri.
+
+## **Mənim əsas tövsiyəm**
+
+NovaUI üçün hazırda `Microsoft.Extensions.DependencyInjection` kimi DI kitabxanası gətirməzdim. C++-da constructor injection, `std::unique_ptr`, `std::shared_ptr` və interface-lər vasitəsilə manual DI kifayət qədər güclü həll təqdim edir.
+
+Həmçinin Singleton yanaşmasını əsas DI mexanizmi kimi istifadə etməyək. `FontResourceManager::Instance()` əvəzinə resursların sahibi `Application` olsun və lazım olan obyektlərə injection edilsin.
+
+**İlk olaraq DI Foundation mərhələsini düzgün quraq.** Bu mərhələdə `Application`, `ApplicationContext`, root factory və composition root-u dəyişəcəyik. Sonra font, rendering və digər service-ləri həmin sistemə əlavə etmək mümkün olacaq.

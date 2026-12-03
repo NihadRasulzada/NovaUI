@@ -14,7 +14,7 @@ class FontManager {
 public:
   explicit FontManager(std::string text, std::string font,
                        unsigned int font_size);
-  ~FontManager();
+  ~FontManager() = default;
 
   RasterizedCanvas Rasterize();
   LayoutMetrics Measure();
@@ -23,7 +23,6 @@ public:
   void SetBackgroundColor(Color color);
 
 private:
-  FT_Library m_library{};
   FT_Face m_face{};
   TextOptions m_options;
   std::string m_text;

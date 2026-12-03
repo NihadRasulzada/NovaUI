@@ -1,0 +1,196 @@
+Onda NovaUI-nin əsas mühəndislik prinsiplərindən biri **Performance First** olmalıdır. Yəni minimum RAM və minimum CPU sadəcə sonradan optimallaşdıracağımız xüsusiyyətlər deyil, framework-ün arxitekturasını müəyyən edən əsas tələblər olmalıdır.
+
+Məncə, bu məqsədə çatmaq üçün bəzi arxitektura qərarlarımızı indidən dəyişməliyik.
+
+## **1. NovaUI üçün əsas performans prinsipləri**
+
+| Prioritet    | Məqsəd                          | Yanaşma                                            |
+| ------------ | ------------------------------- | -------------------------------------------------- |
+| RAM          | Minimum yaddaş istifadəsi       | Resource reuse, cache, az allocation               |
+| CPU          | Minimum prosessor istifadəsi    | Lazy rendering, cache, dirty rendering             |
+| Memory       | Lazımsız kopyalamaların qarşısı | Move semantics, references                         |
+| Rendering    | Effektiv pixel rendering        | Buffer reuse, batch rendering                      |
+| Resources    | Təkrar resurs yaradılmasın      | Shared resource ownership                          |
+| Architecture | Runtime overhead minimum olsun  | Manual DI, statik polymorphism lazım olan yerlərdə |
+
+## **2. Hazırkı kodunda ən böyük optimallaşdırma imkanları**
+
+Mən sənin göndərdiyin kodu nəzərdən keçirəndə dörd mühüm məsələ gördüm.
+
+### **A. Hər render zamanı mətn yenidən rasterize olunur**
+
+`TextNode::Render()` daxilində:
+
+```
+RasterizedCanvas canvas = m_manager.Rasterize();
+```
+
+Pasted text(20261202-231816).txt
+
+Bu o deməkdir ki, eyni mətn hər dəfə yenidən FreeType vasitəsilə rasterize edilir.
+
+Halbuki TextNode-un mətni və stilləri dəyişməyibsə, əvvəlki nəticəni istifadə etmək mümkündür.
+
+**Həll:** Rasterized Text Cache.
+
+```
+TextNode
+   |
+   v
+Check Cache
+   |
+   +---- Cache Hit ----> Use Cached Canvas
+   |
+   +---- Cache Miss ---> Rasterize ---> Store Cache
+```
+
+Text və style dəyişəndə cache invalidation həyata keçirilməlidir.
+
+### **B. Hər render zamanı XImage yaradılır**
+
+Hazırkı `X11NodeRenderAdapter::DrawText()` metodunda:
+
+```
+XImage* image = XCreateImage(...);
+
+image->data = static_cast<char*>(
+    std::calloc(...)
+);
+```
+
+Sonra hər pixel üçün `XPutPixel()` çağırılır və `XDestroyImage()` edilir.&#x20;
+
+Pasted text(20261202-231816).txt
+
+
+
+Bu, mənim fikrimcə, hazırda araşdırmalı olduğumuz ən vacib yerlərdən biridir.
+
+**Həll:** Reusable rendering buffer.
+
+- XImage hər DrawText çağırışında yaradılmasın.
+- Pixel buffer təkrar istifadə edilsin.
+- Eyni frame daxilində bütün elementlər render edilsin.
+- Mümkün olduqda X server-ə birləşdirilmiş render əməliyyatı göndərilsin.
+
+### **C. Layout hər dəfə yenidən hesablanır**
+
+`Application::Render()` hər çağırılanda:
+
+```
+const LayoutMetrics rootMetrics = m_root->Layout();
+```
+
+Pasted text(20261202-231816).txt
+
+TextNode-un `Layout()` metodu isə FreeType vasitəsilə mətni yenidən ölçür.&#x20;
+
+Pasted text(20261202-231816).txt
+
+
+
+**Həll:** Layout Cache.
+
+Layout yalnız aşağıdakı hallarda yenidən hesablanmalıdır:
+
+- Elementin ölçüsü dəyişdikdə.
+- Mətn dəyişdikdə.
+- Font parametrləri dəyişdikdə.
+- Child element əlavə edildikdə və ya silindikdə.
+- Layout style dəyişdikdə.
+
+### **D. Təkrar memory allocation**
+
+`Rasterize()` daxilində çoxsaylı `std::vector` yaradılır:
+
+```
+std::vector<GlyphBitmap> glyphs;
+std::vector<Color> canvas;
+```
+
+Pasted text(20261202-231816).txt
+
+Bunların hər render zamanı yenidən yaradılmasına ehtiyac olmamalıdır. Cache və reusable buffer mexanizmi ilə allocation sayını azaltmaq mümkündür.
+
+## **3. Mənim təklif etdiyim gələcək arxitektura**
+
+## **NovaUI Performance Architecture**
+
+**Application**
+
+Lifecycle and dependency ownership
+
+**Layout Engine**
+
+Layout cache, invalidation
+
+**Font Service**
+
+Font cache, glyph cache
+
+**Render Engine**
+
+Reusable buffers, batch rendering
+
+**Resource Manager**
+
+Lifetime and allocation management
+
+**X11 Backend**
+
+Platform-specific rendering and window management
+
+## **4. Hansı ardıcıllıqla optimallaşdırmalıyıq?**
+
+Mən bu ardıcıllığı seçərdim:
+
+| Mərhələ | İş                                                | Prioritet |
+| ------- | ------------------------------------------------- | --------- |
+| 1       | Performance benchmark sistemi                     | Kritik    |
+| 2       | FontResourceManager və Font Cache                 | Yüksək    |
+| 3       | RasterizedCanvas Cache                            | Kritik    |
+| 4       | Layout Cache                                      | Kritik    |
+| 5       | Reusable XImage / Rendering Buffer                | Kritik    |
+| 6       | Dirty Region Rendering                            | Yüksək    |
+| 7       | Allocation və memory management optimallaşdırması | Yüksək    |
+| 8       | DI və resource lifetime management                | Yüksək    |
+
+Bir vacib detal: DI özlüyündə performansı artırmır. Düzgün qurulmuş DI resursların lazımsız yaradılmasının qarşısını almağa və onların lifetime-ını idarə etməyə kömək edir. Manual constructor injection istifadə edərək əlavə runtime container overhead-i də yaratmaya bilərik.
+
+## **5. Performance benchmark sistemi**
+
+Məncə, NovaUI-də bundan sonra hər optimallaşdırmanın nəticəsini ölçməliyik.
+
+İki ayrı build konfiqurasiyası saxlayaq:
+
+- `Debug` — development və debugging.
+- `Release` — real performans ölçmələri.
+
+Hər testdə aşağıdakılar ölçülsün:
+
+| Metric             | Nəyi ölçür?                                 |
+| ------------------ | ------------------------------------------- |
+| RSS                | Fiziki RAM istifadəsi                       |
+| PSS                | Ortaq yaddaş nəzərə alınmaqla prosesin payı |
+| Peak RSS           | Maksimum RAM istifadəsi                     |
+| CPU Usage          | CPU istifadəsi                              |
+| Frame Time         | Bir frame-in render müddəti                 |
+| Layout Time        | Layout hesablanma müddəti                   |
+| Rasterization Time | Font rasterization müddəti                  |
+| Allocation Count   | Memory allocation sayı                      |
+
+CPU və RAM nəticələrini eyni hardware, eyni UI və eyni test müddəti ilə müqayisə etməliyik.
+
+## **6. Mənim NovaUI üçün əsas qaydam**
+
+Bundan sonra yeni xüsusiyyət əlavə edəndə bu sualları verməliyik:
+
+1. Bu xüsusiyyət əlavə RAM istifadəsi yaradırmı?
+2. Hər render zamanı əlavə CPU əməliyyatı yaradırmı?
+3. Eyni əməliyyat cache vasitəsilə aradan qaldırıla bilərmi?
+4. Lazımsız memory allocation və copy varmı?
+5. Bu xüsusiyyət olmadan daha sadə və sürətli implementasiya mümkündürmü?
+
+**Bir şeyi xüsusi vurğulamaq istəyirəm:** 7.79 MB RAM göstəricisi artıq kifayət qədər yaxşı başlanğıcdır. Amma yalnız RAM rəqəmini azaltmaq naminə performansı ölçmədən kodu mürəkkəbləşdirməməliyik.
+
+Mənim seçimim budur: ilk növbədə `RasterizedCanvas Cache`, `Layout Cache` və `XImage Buffer Reuse` üzərində işləyək. Hazırkı kodunda ən böyük potensial qazanc bu üç istiqamətdədir.

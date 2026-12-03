@@ -1,4 +1,5 @@
 #include "novaui/FontManager.hpp"
+#include "novaui/FontResourceManager.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <freetype/freetype.h>
@@ -8,29 +9,14 @@
 #include <vector>
 
 namespace NovaUI {
+
 FontManager::FontManager(std::string text, std::string font,
                          unsigned int font_size)
     : m_text(std::move(text)) {
+
   m_options.pixelHeight = font_size;
-  if (font == "Roboto") {
-    const std::string font_path = "assets/fonts/roboto/Roboto-Regular.ttf";
-    if (FT_Init_FreeType(&m_library))
-      throw std::runtime_error("Failed to initialize FreeType");
-    if (FT_New_Face(m_library, font_path.c_str(), 0, &m_face)) {
-      FT_Done_FreeType(m_library);
-      throw std::runtime_error("Failed to load font: " + font_path);
-    }
-  } else {
-    throw std::invalid_argument("Unsupported font: " + font);
-  }
-}
 
-FontManager::~FontManager() {
-  if (m_face)
-    FT_Done_Face(m_face);
-
-  if (m_library)
-    FT_Done_FreeType(m_library);
+  m_face = FontResourceManager::Instance().GetFace(font);
 }
 
 void FontManager::SetForegroundColor(Color color) {
