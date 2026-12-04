@@ -5,6 +5,7 @@
 #include "novaui/nodes/builder/ButtonBuilder.hpp"
 #include "novaui/nodes/builder/TextBuilder.hpp"
 
+#include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
@@ -25,6 +26,7 @@ inline std::unique_ptr<Node> PrimaryButton(std::string text) {
       .SetBackgroundColor("#4F46E5")
       .SetPadding(12)
       .SetBorder(1, "#4F46E5")
+      .OnClick([]() { std::cout << "Button Clicked" << std::endl; })
       .Build();
 }
 

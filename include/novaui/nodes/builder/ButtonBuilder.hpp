@@ -4,6 +4,7 @@
 #include "../../style/BorderStyle.hpp"
 #include "../Button.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -51,6 +52,11 @@ public:
     return std::move(*this);
   }
 
+  ButtonBuilder &&OnClick(std::function<void()> callback) {
+    m_onClick = std::move(callback);
+    return std::move(*this);
+  }
+
   std::unique_ptr<Node> Build() && {
     auto node = std::make_unique<ButtonNode>(std::move(m_text));
 
@@ -60,6 +66,7 @@ public:
 
     node->SetPadding(m_padding);
     node->SetMargin(m_margin);
+    node->SetOnClick(std::move(m_onClick));
 
     return node;
   }
@@ -82,6 +89,8 @@ private:
 
 private:
   std::string m_text;
+
+  std::function<void()> m_onClick;
 
   Color m_foregroundColor{255, 255, 255};
   Color m_backgroundColor{37, 99, 235};

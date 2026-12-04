@@ -82,7 +82,7 @@ void Application::InitializeWindow() {
 
   XStoreName(m_display, m_window, m_title.c_str());
 
-  XSelectInput(m_display, m_window, ExposureMask);
+  XSelectInput(m_display, m_window, ExposureMask | ButtonPressMask);
 
   Atom wmDelete = XInternAtom(m_display, "WM_DELETE_WINDOW", False);
 
@@ -125,6 +125,11 @@ void Application::HandleEvent(const XEvent &event, bool &running,
     if (static_cast<Atom>(event.xclient.data.l[0]) == wmDelete)
       running = false;
 
+    break;
+  case ButtonPress:
+    if (event.xbutton.button == Button1) {
+      m_root->HandleMouseClick(event.xbutton.x, event.xbutton.y);
+    }
     break;
 
   default:

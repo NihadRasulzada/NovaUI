@@ -57,4 +57,27 @@ ButtonNode &ButtonNode::SetBorder(BorderStyle border) {
   return *this;
 }
 
+ButtonNode &ButtonNode::SetOnClick(std::function<void()> callback) {
+  m_onClick = std::move(callback);
+  return *this;
+}
+
+bool ButtonNode::HandleMouseClick(int x, int y) {
+  const LayoutMetrics metrics = Layout();
+
+  const int left = m_x;
+  const int top = m_y - metrics.ascent;
+
+  const bool inside = x >= left && x < left + metrics.width && y >= top &&
+                      y < top + metrics.height;
+
+  if (!inside)
+    return false;
+
+  if (m_onClick)
+    m_onClick();
+
+  return true;
+}
+
 } // namespace NovaUI

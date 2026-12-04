@@ -17,6 +17,15 @@ public:
   LayoutMetrics Layout() override;
   void Arrange(int x, int baselineY) override;
 
+  bool HandleMouseClick(int x, int y) override {
+    for (auto &child : m_children) {
+      if (child.first->HandleMouseClick(x, y))
+        return true;
+    }
+
+    return false;
+  }
+
 public:
   int gap = 0;
 

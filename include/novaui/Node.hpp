@@ -40,6 +40,8 @@ public:
     m_y = baselineY;
   }
 
+  virtual bool HandleMouseClick(int x, int y) { return false; }
+
 protected:
   // Content ölçülərini padding, border və margin nəzərə
   // alınmaqla node-un ümumi ölçülərinə çevirir.
